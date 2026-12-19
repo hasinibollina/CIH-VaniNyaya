@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VaniNyaya Welfare Scheme Rule Definition",
+  "type": "object",
+  "required": [
+    "scheme_id",
+    "scheme_name",
+    "scheme_name_hi",
+    "jurisdiction",
+    "benefit",
+    "min_confidence",
+    "rules",
+    "required_documents"
+  ],
+  "properties": {
+    "scheme_id": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+    "scheme_name": { "type": "string" },
+    "scheme_name_hi": { "type": "string" },
+    "jurisdiction": { "type": "string", "enum": ["Central", "Madhya Pradesh"] },
+    "benefit": { "type": "string" },
+    "min_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "clause_ref",
+          "description_en",
+          "failure_reason_en",
+          "failure_reason_hi"
+        ],
+        "properties": {
+          "rule_id": { "type": "string" },
+          "clause_ref": { "type": "string" },
+          "description_en": { "type": "string" },
+          "source": { "type": "string", "enum": ["land_record", "voice_qa"] },
+          "field": { "type": "string" },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "neq",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "in",
+              "not_in",
+              "contains_any",
+              "not_contains_any",
+              "not_empty",
+              "in_reference",
+              "contains_reference"
+            ]
+          },
+          "expected": {},
+          "any_of": { "type": "array" },
+          "all_of": { "type": "array" },
+          "question_en": { "type": "string" },
+          "question_hi": { "type": "string" },
+          "failure_reason_en": { "type": "string" },
+          "failure_reason_hi": { "type": "string" }
+        }
+      }
+    },
+    "required_documents": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "csc_verification_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

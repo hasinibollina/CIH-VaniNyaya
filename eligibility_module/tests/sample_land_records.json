@@ -1,0 +1,71 @@
+{
+  "mp_khasra_valid_hindi": {
+    "document_type": "Khasra",
+    "district": "इंदौर",
+    "tehsil": "सांवेर",
+    "village": "पालिया",
+    "landholder_name": "रामलाल पटेल",
+    "father_or_husband_name": "श्यामलाल पटेल",
+    "khata_number": "104",
+    "khasra_number": "45/2",
+    "total_area": "1.5000",
+    "area_unit": "हेक्टेयर",
+    "land_share": "1/2",
+    "land_type": "कृषि सिंचित",
+    "crop_details": "गेहूँ, चना",
+    "record_year": "2025-26",
+    "source_document": "khasra_sample.pdf",
+    "extraction_confidence": 0.92,
+    "field_confidence": {
+      "district": 0.95,
+      "village": 0.91,
+      "khasra_number": 0.94,
+      "total_area": 0.90,
+      "land_type": 0.89,
+      "crop_details": 0.88
+    },
+    "verification_status": "not_verified"
+  },
+  "mp_khasra_low_confidence": {
+    "document_type": "Khasra",
+    "district": "भोपाल",
+    "tehsil": "हुजूर",
+    "village": "कोलार",
+    "landholder_name": "सीता देवी",
+    "khata_number": "22",
+    "khasra_number": "18/1",
+    "total_area": "0.80",
+    "area_unit": "hectare",
+    "land_type": "कृषि",
+    "crop_details": "सोयाबीन",
+    "record_year": "2025-26",
+    "extraction_confidence": 0.88,
+    "field_confidence": {
+      "district": 0.93,
+      "khasra_number": 0.91,
+      "total_area": 0.72,
+      "land_type": 0.79
+    },
+    "verification_status": "not_verified"
+  },
+  "non_mp_record": {
+    "document_type": "B-1",
+    "district": "Jaipur",
+    "tehsil": "Sanganer",
+    "village": "Rampura",
+    "khata_number": "77",
+    "khasra_number": "102",
+    "total_area": "2.0",
+    "area_unit": "acre",
+    "land_type": "Agricultural",
+    "crop_details": "Wheat",
+    "extraction_confidence": 0.95,
+    "field_confidence": {
+      "district": 0.96,
+      "khasra_number": 0.95,
+      "total_area": 0.94,
+      "land_type": 0.95
+    },
+    "verification_status": "not_verified"
+  }
+}

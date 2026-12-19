@@ -1,0 +1,52 @@
+{
+  "scheme_id": "MP_E_UPARJAN",
+  "scheme_name": "Madhya Pradesh e-Uparjan (MSP Procurement)",
+  "scheme_name_hi": "मध्य प्रदेश ई-उपार्जन (न्यूनतम समर्थन मूल्य खरीद)",
+  "jurisdiction": "Madhya Pradesh",
+  "benefit": "Sell notified crops directly at Minimum Support Price (MSP) with DBT payment",
+  "min_confidence": 0.85,
+  "rules": [
+    {
+      "rule_id": "EUP-01",
+      "clause_ref": "MP e-Uparjan Procurement Policy (MP Land Location)",
+      "description_en": "Land must be situated in Madhya Pradesh.",
+      "source": "land_record",
+      "field": "district",
+      "operator": "in_reference",
+      "expected": "mp_districts",
+      "failure_reason_en": "Land must be located in a Madhya Pradesh district for e-Uparjan.",
+      "failure_reason_hi": "ई-उपार्जन पंजीकरण के लिए भूमि मध्य प्रदेश के जिले में होनी चाहिए।"
+    },
+    {
+      "rule_id": "EUP-02",
+      "clause_ref": "MP e-Uparjan Procurement Policy (Cultivable Area & Khasra)",
+      "description_en": "Valid Khasra number and positive cultivable area required for procurement quota.",
+      "all_of": [
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" },
+        { "source": "land_record", "field": "total_area", "operator": "gt", "expected": 0 }
+      ],
+      "failure_reason_en": "Khasra number and positive land area are required to compute MSP procurement limit.",
+      "failure_reason_hi": "एमएसपी खरीद सीमा तय करने के लिए खसरा संख्या और मान्य भूमि क्षेत्रफल आवश्यक है।"
+    },
+    {
+      "rule_id": "EUP-03",
+      "clause_ref": "MP e-Uparjan Procurement Policy (Girdawari / Crop Entry)",
+      "description_en": "Khasra crop entry must include an MSP-procured crop in Madhya Pradesh.",
+      "source": "land_record",
+      "field": "crop_details",
+      "operator": "contains_reference",
+      "expected": "msp_procured_crops_mp",
+      "failure_reason_en": "Recorded crop on Khasra does not match MP MSP-procured crops.",
+      "failure_reason_hi": "खसरे में दर्ज फसल मध्य प्रदेश की एमएसपी खरीद फसलों में शामिल नहीं है।"
+    }
+  ],
+  "required_documents": [
+    "Samagra ID / Family ID",
+    "Aadhaar Card (linked to mobile number & NPCI bank account)",
+    "Khasra / B-1 showing active crop sowing (Girdawari)",
+    "Bank Passbook"
+  ],
+  "csc_verification_notes": [
+    "Verify Girdawari crop entry matches Samagra land mapping before seasonal registration closes."
+  ]
+}

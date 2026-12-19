@@ -1,0 +1,52 @@
+{
+  "scheme_id": "MP_KCC_CROP_LOAN",
+  "scheme_name": "Kisan Credit Card (KCC) & MP 0% Interest Crop Loan",
+  "scheme_name_hi": "किसान क्रेडिट कार्ड (KCC) और 0% ब्याज फसल ऋण",
+  "jurisdiction": "Madhya Pradesh",
+  "benefit": "Short-term crop credit at 0% effective interest on timely repayment via MP cooperative banks",
+  "min_confidence": 0.85,
+  "rules": [
+    {
+      "rule_id": "KCC-01",
+      "clause_ref": "KCC & MP Krishak Loan Guidelines (Landholder or Tenant Proof)",
+      "description_en": "Applicant must either have Khasra/Khata on land record or be a tenant/sharecropper.",
+      "any_of": [
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" },
+        { "source": "land_record", "field": "khata_number", "operator": "not_empty" },
+        {
+          "source": "voice_qa",
+          "field": "farmer_category",
+          "operator": "in",
+          "expected": ["tenant", "sharecropper"],
+          "question_en": "Are you cultivating as a landowner, tenant farmer, or sharecropper?",
+          "question_hi": "क्या आप भूमिस्वामी, किरायेदार (ठेका) या बटाईदार किसान हैं?"
+        }
+      ],
+      "failure_reason_en": "Valid land record (Khasra/Khata) or tenant/sharecropper status is required.",
+      "failure_reason_hi": "मान्य भूमि अभिलेख (खसरा/खाता) या किरायेदार/बटाईदार स्थिति आवश्यक है।"
+    },
+    {
+      "rule_id": "KCC-02",
+      "clause_ref": "MP 0% Interest Subvention Condition (Non-Defaulter)",
+      "description_en": "Farmer must not be an existing overdue loan defaulter to avail 0% interest crop loan.",
+      "source": "voice_qa",
+      "field": "has_overdue_crop_loan",
+      "operator": "eq",
+      "expected": false,
+      "question_en": "Do you currently have any overdue or unpaid crop loan past its due date?",
+      "question_hi": "क्या आपका कोई पुराना फसल ऋण निर्धारित तिथि के बाद भी बकाया (ओवरड्यू) है?",
+      "failure_reason_en": "Overdue crop loan accounts are ineligible for MP 0% interest subvention until cleared.",
+      "failure_reason_hi": "बकाया (ओवरड्यू) ऋण होने पर 0% ब्याज योजना का लाभ नहीं मिलता है।"
+    }
+  ],
+  "required_documents": [
+    "Filled KCC Application Form",
+    "Aadhaar Card / Voter ID / PAN",
+    "Khasra / B-1 Land Record (or lease/consent document for tenants)",
+    "Passport-size Photographs",
+    "Cooperative Society / Bank Account Details"
+  ],
+  "csc_verification_notes": [
+    "For 0% interest benefit in MP, loan must be availed through eligible cooperative/commercial channels and repaid on time."
+  ]
+}

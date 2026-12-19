@@ -1,0 +1,91 @@
+{
+  "scheme_id": "MP_KISAN_KALYAN",
+  "scheme_name": "Mukhyamantri Kisan Kalyan Yojana (Madhya Pradesh)",
+  "scheme_name_hi": "मुख्यमंत्री किसान कल्याण योजना (मध्य प्रदेश)",
+  "jurisdiction": "Madhya Pradesh",
+  "benefit": "Additional ₹6,000 per year in 3 equal installments of ₹2,000 (₹12,000/year combined with PM-KISAN)",
+  "min_confidence": 0.85,
+  "rules": [
+    {
+      "rule_id": "MMKKY-01",
+      "clause_ref": "MP Revenue Dept MMKKY Guidelines (MP Jurisdiction)",
+      "description_en": "Land must be located in a Madhya Pradesh district.",
+      "source": "land_record",
+      "field": "district",
+      "operator": "in_reference",
+      "expected": "mp_districts",
+      "failure_reason_en": "District on land record is not recognized as a Madhya Pradesh district.",
+      "failure_reason_hi": "भूमि अभिलेख में दर्ज जिला मध्य प्रदेश के अंतर्गत नहीं आता है।"
+    },
+    {
+      "rule_id": "MMKKY-02",
+      "clause_ref": "MP Revenue Dept MMKKY Guidelines (Cultivable Landholding)",
+      "description_en": "Applicant must hold cultivable agricultural land with valid Khasra/Khata and area > 0.",
+      "all_of": [
+        { "source": "land_record", "field": "total_area", "operator": "gt", "expected": 0 },
+        { "source": "land_record", "field": "land_type", "operator": "contains_reference", "expected": "agricultural_land_keywords" }
+      ],
+      "failure_reason_en": "Cultivable agricultural land with positive area is required in Madhya Pradesh.",
+      "failure_reason_hi": "मध्य प्रदेश में कृषि योग्य भूमि और मान्य क्षेत्रफल आवश्यक है।"
+    },
+    {
+      "rule_id": "MMKKY-03",
+      "clause_ref": "MP MMKKY Mandatory PM-KISAN Linkage",
+      "description_en": "Farmer must be registered under PM-KISAN with completed e-KYC.",
+      "all_of": [
+        {
+          "source": "voice_qa",
+          "field": "has_pm_kisan_registration",
+          "operator": "eq",
+          "expected": true,
+          "question_en": "Are you already registered under the central PM-KISAN scheme?",
+          "question_hi": "क्या आप पहले से केंद्रीय पीएम-किसान योजना में पंजीकृत हैं?"
+        },
+        {
+          "source": "voice_qa",
+          "field": "pm_kisan_ekyc_done",
+          "operator": "eq",
+          "expected": true,
+          "question_en": "Have you completed Aadhaar e-KYC for your PM-KISAN account?",
+          "question_hi": "क्या आपने अपने पीएम-किसान खाते की आधार ई-केवाईसी (e-KYC) पूरी कर ली है?"
+        }
+      ],
+      "failure_reason_en": "Active PM-KISAN registration and completed e-KYC are mandatory for Mukhyamantri Kisan Kalyan Yojana.",
+      "failure_reason_hi": "मुख्यमंत्री किसान कल्याण योजना के लिए पीएम-किसान पंजीकरण और ई-केवाईसी अनिवार्य है।"
+    },
+    {
+      "rule_id": "MMKKY-04",
+      "clause_ref": "MP MMKKY Exclusion Parity with PM-KISAN",
+      "description_en": "Farmer must not fall under income tax or institutional exclusion categories.",
+      "all_of": [
+        {
+          "source": "voice_qa",
+          "field": "paid_income_tax_last_year",
+          "operator": "eq",
+          "expected": false,
+          "question_en": "Did any member of your farmer family pay income tax in the last assessment year?",
+          "question_hi": "क्या आपके परिवार में किसी ने पिछले वर्ष आयकर (Income Tax) भरा है?"
+        },
+        {
+          "source": "voice_qa",
+          "field": "is_institutional_landholder",
+          "operator": "eq",
+          "expected": false,
+          "question_en": "Is this land held by an institution, trust, or company?",
+          "question_hi": "क्या यह भूमि किसी संस्था, ट्रस्ट या कंपनी के नाम पर है?"
+        }
+      ],
+      "failure_reason_en": "Income tax payers and institutional landholders are excluded.",
+      "failure_reason_hi": "आयकर दाता और संस्थागत भूमिधारक इस योजना के पात्र नहीं हैं।"
+    }
+  ],
+  "required_documents": [
+    "PM-KISAN Registration Number",
+    "MP Khasra and B-1 (Khatauni)",
+    "Samagra ID (Aadhaar e-KYC linked)",
+    "Aadhaar Card & Aadhaar-seeded Bank Passbook"
+  ],
+  "csc_verification_notes": [
+    "Patwari verification on MP SAARA portal (saara.mp.gov.in) is required to finalize beneficiary approval."
+  ]
+}

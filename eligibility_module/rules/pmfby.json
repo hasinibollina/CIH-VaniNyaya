@@ -1,0 +1,56 @@
+{
+  "scheme_id": "PMFBY",
+  "scheme_name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+  "scheme_name_hi": "प्रधानमंत्री फसल बीमा योजना (PMFBY)",
+  "jurisdiction": "Central",
+  "benefit": "Crop insurance coverage against natural calamities, pests, and diseases",
+  "min_confidence": 0.85,
+  "rules": [
+    {
+      "rule_id": "PMFBY-01",
+      "clause_ref": "PMFBY Operational Guidelines (Notified Area Identification)",
+      "description_en": "District, village, and Khasra number must be present to verify notified crop area.",
+      "all_of": [
+        { "source": "land_record", "field": "district", "operator": "not_empty" },
+        { "source": "land_record", "field": "village", "operator": "not_empty" },
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" }
+      ],
+      "failure_reason_en": "District, village, and Khasra number are required for PMFBY area mapping.",
+      "failure_reason_hi": "फसल बीमा क्षेत्र की पहचान के लिए जिला, ग्राम और खसरा संख्या आवश्यक है।"
+    },
+    {
+      "rule_id": "PMFBY-02",
+      "clause_ref": "PMFBY Operational Guidelines (Notified Crop Sown)",
+      "description_en": "Sown crop in Khasra must match a notified crop (or be confirmed by sowing certificate).",
+      "source": "land_record",
+      "field": "crop_details",
+      "operator": "contains_reference",
+      "expected": "pmfby_notified_crops",
+      "failure_reason_en": "Recorded crop does not match MP notified PMFBY crops (or crop entry is missing on Khasra).",
+      "failure_reason_hi": "खसरे में दर्ज फसल मध्य प्रदेश की अधिसूचित बीमा फसलों से मेल नहीं खाती (या दर्ज नहीं है)।"
+    },
+    {
+      "rule_id": "PMFBY-03",
+      "clause_ref": "PMFBY Operational Guidelines (Eligible Farmer Category)",
+      "description_en": "Owner, tenant, and sharecropper farmers cultivating notified crops are eligible.",
+      "source": "voice_qa",
+      "field": "farmer_category",
+      "operator": "in",
+      "expected": ["owner", "tenant", "sharecropper"],
+      "question_en": "Are you cultivating this land as the landowner, tenant farmer, or sharecropper?",
+      "question_hi": "क्या आप इस भूमि पर स्वयं भूमिस्वामी, किरायेदार (ठेका) या बटाईदार किसान के रूप में खेती कर रहे हैं?",
+      "failure_reason_en": "Applicant must be a landowner, tenant, or sharecropper farmer.",
+      "failure_reason_hi": "आवेदक भूमिस्वामी, किरायेदार या बटाईदार किसान होना चाहिए।"
+    }
+  ],
+  "required_documents": [
+    "Aadhaar Card",
+    "Khasra / B-1 Land Record",
+    "Bank Passbook (Aadhaar linked)",
+    "Sowing Certificate / Self-declaration (if crop_details missing on Khasra)",
+    "Landowner Consent / Lease Agreement (if tenant or sharecropper)"
+  ],
+  "csc_verification_notes": [
+    "Check seasonal enrollment cutoff date; mandatory via bank if farmer holds an active KCC crop loan."
+  ]
+}
