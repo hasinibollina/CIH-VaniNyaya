@@ -1,4 +1,5 @@
 .venv/
+.venv_old/
 __pycache__/
 *.py[cod]
 .envpython -c "from paddleocr import PaddleOCR; print('PaddleOCR imported successfully')"

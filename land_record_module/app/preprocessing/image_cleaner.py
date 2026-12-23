@@ -3,32 +3,32 @@ import cv2
 import numpy as np
 
 
-def clean_image(image: np.ndarray) -> np.ndarray:
+def clean_image_grayscale_upscale(
+    image: np.ndarray
+) -> np.ndarray:
     """
-    Preprocess a land-record image before OCR.
+    Approach B:
+    Grayscale + gentle upscaling + mild contrast enhancement.
 
-    Operations:
-    1. Convert to grayscale.
-    2. Remove image noise.
-    3. Improve contrast.
-    4. Apply adaptive thresholding.
-    5. Correct minor image rotation.
+    Avoids aggressive thresholding and denoising to preserve
+    small Devanagari characters and vowel marks.
     """
 
     if image is None or image.size == 0:
-        raise ValueError("Invalid or empty image provided.")
+        raise ValueError("Invalid or empty image.")
 
-    # 1. Convert to grayscale
+    # Convert to grayscale
     if len(image.shape) == 3:
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     else:
         gray = image.copy()
 
-    # 2. Resize small images to improve OCR readability
+    # Enlarge small images
     height, width = gray.shape
 
-    if width < 1500:
-        scale = 1500 / width
+    if width < 2500:
+        scale = 2500 / width
+
         gray = cv2.resize(
             gray,
             None,
@@ -37,7 +37,46 @@ def clean_image(image: np.ndarray) -> np.ndarray:
             interpolation=cv2.INTER_CUBIC
         )
 
-    # 3. Remove noise while preserving text edges
+    # Mild contrast enhancement
+    clahe = cv2.createCLAHE(
+        clipLimit=1.5,
+        tileGridSize=(8, 8)
+    )
+
+    enhanced = clahe.apply(gray)
+
+    return enhanced
+
+
+def clean_image(image: np.ndarray) -> np.ndarray:
+    """
+    Approach C:
+    Existing preprocessing with denoising,
+    contrast enhancement and adaptive thresholding.
+    """
+
+    if image is None or image.size == 0:
+        raise ValueError("Invalid or empty image.")
+
+    if len(image.shape) == 3:
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = image.copy()
+
+    height, width = gray.shape
+
+    if width < 1500:
+        scale = 1500 / width
+
+        gray = cv2.resize(
+            gray,
+            None,
+            fx=scale,
+            fy=scale,
+            interpolation=cv2.INTER_CUBIC
+        )
+
+    # Denoising
     denoised = cv2.fastNlMeansDenoising(
         gray,
         None,
@@ -46,7 +85,7 @@ def clean_image(image: np.ndarray) -> np.ndarray:
         searchWindowSize=21
     )
 
-    # 4. Improve contrast
+    # Contrast enhancement
     clahe = cv2.createCLAHE(
         clipLimit=2.0,
         tileGridSize=(8, 8)
@@ -54,7 +93,7 @@ def clean_image(image: np.ndarray) -> np.ndarray:
 
     enhanced = clahe.apply(denoised)
 
-    # 5. Adaptive thresholding
+    # Adaptive thresholding
     processed = cv2.adaptiveThreshold(
         enhanced,
         255,
@@ -63,39 +102,5 @@ def clean_image(image: np.ndarray) -> np.ndarray:
         31,
         11
     )
-
-    # 6. Correct minor rotation (deskew)
-    coordinates = np.column_stack(
-        np.where(processed < 255)
-    )
-
-    if len(coordinates) > 100:
-        angle = cv2.minAreaRect(
-            coordinates.astype(np.float32)
-        )[-1]
-
-        if angle < -45:
-            angle = -(90 + angle)
-        else:
-            angle = -angle
-
-        if abs(angle) < 10 and abs(angle) > 0.3:
-            h, w = processed.shape
-            center = (w // 2, h // 2)
-
-            rotation_matrix = cv2.getRotationMatrix2D(
-                center,
-                angle,
-                1.0
-            )
-
-            processed = cv2.warpAffine(
-                processed,
-                rotation_matrix,
-                (w, h),
-                flags=cv2.INTER_CUBIC,
-                borderMode=cv2.BORDER_CONSTANT,
-                borderValue=255
-            )
 
     return processed
