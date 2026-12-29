@@ -62,3 +62,15 @@ This document summarizes the central and Madhya Pradesh state agricultural schem
   - Individual/joint landowners, tenant farmers, oral lessees, and sharecroppers (extended KCC also covers animal husbandry & fisheries).
   - Valid landholding or lease proof and timely repayment compliance for 0% interest benefit.
 - **Required Supporting Documents:** KCC Application Form, Aadhaar / ID Proof, Khasra / B-1 (or lease proof), Passport-size photos, Bank/Co-op Society membership details.
+
+---
+
+## 6. PM-KUSUM Solar Pump (MP Krishak Mitra Surya Yojana)
+- **Type:** Central + Madhya Pradesh State Scheme (MPUVNL)
+- **Benefit:** Up to 90% subsidy on standalone off-grid solar water pumps (3 HP to 7.5 HP); ~10% farmer contribution.
+- **Core Eligibility:**
+  - Farmer holding cultivable agricultural land in **Madhya Pradesh**.
+  - Existing irrigation water source (borewell / open well) on the farm.
+  - Landowner or tenant/sharecropper with notarized landowner consent.
+- **Required Supporting Documents:** Aadhaar Card, MP Khasra / B-1 and land map, passport-size photo, active mobile number, bank passbook, notarized landowner consent (if tenant/shared land).
+

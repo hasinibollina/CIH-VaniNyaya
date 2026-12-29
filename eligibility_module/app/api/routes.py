@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from ..engine.evaluator import EligibilityEvaluator
-from ..schemas.applicant_profile import EligibilityCheckRequest
+from ..schemas.applicant_profile import EligibilityCheckRequest, OcrEligibilityRequest
 from ..schemas.eligibility_result import EligibilityBatchResponse, SchemeEligibilityResult
 
 router = APIRouter(prefix="/eligibility", tags=["Eligibility"])
@@ -22,6 +22,37 @@ def check_all_schemes(request: EligibilityCheckRequest) -> EligibilityBatchRespo
     against all or selected JSON scheme rules.
     """
     return evaluator.evaluate_all(request)
+
+
+@router.post("/check-from-ocr", response_model=EligibilityBatchResponse)
+def check_from_ocr_extraction(request: OcrEligibilityRequest) -> EligibilityBatchResponse:
+    """
+    Directly accept Member 1's ExtractionResponse JSON output, select the target
+    LandRecord entry, and evaluate scheme eligibility + verification prompts.
+    """
+    if not request.extraction.success or not request.extraction.records:
+        raise HTTPException(
+            status_code=422,
+            detail=request.extraction.message or "No land records extracted from document.",
+        )
+    if request.record_index >= len(request.extraction.records):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"record_index {request.record_index} out of range for "
+                f"{len(request.extraction.records)} extracted record(s)."
+            ),
+        )
+
+    check_request = EligibilityCheckRequest(
+        land_record=request.extraction.records[request.record_index],
+        voice_responses=request.voice_responses,
+        confirmed_fields=request.confirmed_fields,
+        field_overrides=request.field_overrides,
+        confidence_retry_exhausted=request.confidence_retry_exhausted,
+        scheme_ids=request.scheme_ids,
+    )
+    return evaluator.evaluate_all(check_request)
 
 
 @router.post("/check/{scheme_id}", response_model=SchemeEligibilityResult)

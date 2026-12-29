@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from ..schemas.applicant_profile import LandRecordInput
 from ..schemas.eligibility_result import LowConfidenceField
@@ -80,3 +80,36 @@ def find_low_confidence_fields(
                 )
             )
     return flagged
+
+
+def compute_overall_confidence(
+    land_record: LandRecordInput,
+    referenced_fields: list[str],
+    confirmed_fields: list[str],
+) -> Optional[float]:
+    """
+    Compute the effective overall OCR confidence across referenced fields.
+    Fields confirmed or corrected by voice are treated as confidence 1.0.
+    """
+    confirmed = set(confirmed_fields)
+    scores: list[float] = []
+
+    for field_name in referenced_fields:
+        raw_val = getattr(land_record, field_name, None)
+        if raw_val is None or (isinstance(raw_val, str) and not raw_val.strip()):
+            continue
+        if field_name in confirmed:
+            scores.append(1.0)
+            continue
+        score = land_record.field_confidence.get(
+            field_name,
+            land_record.extraction_confidence,
+        )
+        if score is not None:
+            scores.append(float(score))
+
+    if scores:
+        return round(sum(scores) / len(scores), 3)
+    if land_record.extraction_confidence is not None:
+        return round(float(land_record.extraction_confidence), 3)
+    return None

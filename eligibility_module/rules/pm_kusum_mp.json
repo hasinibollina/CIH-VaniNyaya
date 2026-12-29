@@ -1,0 +1,69 @@
+{
+  "scheme_id": "PM_KUSUM_MP",
+  "scheme_name": "PM-KUSUM Solar Pump (MP Krishak Mitra Surya Yojana)",
+  "scheme_name_hi": "पीएम-कुसुम सोलर पंप (मध्य प्रदेश कृषक मित्र सूर्य योजना)",
+  "jurisdiction": "Madhya Pradesh",
+  "benefit": "Up to 90% subsidy (Central + MP State) on standalone solar water pumps (3 HP to 7.5 HP) via MPUVNL",
+  "min_confidence": 0.85,
+  "rules": [
+    {
+      "rule_id": "KUSUM-01",
+      "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (MP Location)",
+      "description_en": "Land must be located in Madhya Pradesh.",
+      "source": "land_record",
+      "field": "district",
+      "operator": "in_reference",
+      "expected": "mp_districts",
+      "failure_reason_en": "Land must be situated in a Madhya Pradesh district for MPUVNL subsidy.",
+      "failure_reason_hi": "एमपीयूवीएनएल सोलर पंप सब्सिडी के लिए भूमि मध्य प्रदेश में होनी चाहिए।"
+    },
+    {
+      "rule_id": "KUSUM-02",
+      "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Cultivable Land)",
+      "description_en": "Applicant must have cultivable agricultural land with valid Khasra and positive area.",
+      "all_of": [
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" },
+        { "source": "land_record", "field": "total_area", "operator": "gt", "expected": 0 },
+        { "source": "land_record", "field": "land_type", "operator": "contains_reference", "expected": "agricultural_land_keywords" }
+      ],
+      "failure_reason_en": "Valid Khasra and cultivable agricultural land are required for solar pump installation.",
+      "failure_reason_hi": "सोलर पंप लगाने के लिए मान्य खसरा और कृषि योग्य भूमि आवश्यक है।"
+    },
+    {
+      "rule_id": "KUSUM-03",
+      "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Irrigation Water Source)",
+      "description_en": "Farm must have an existing irrigation water source (borewell/open well).",
+      "source": "voice_qa",
+      "field": "has_irrigation_water_source",
+      "operator": "eq",
+      "expected": true,
+      "question_en": "Do you have an existing water source (borewell or open well) on your farm for pump installation?",
+      "question_hi": "क्या आपके खेत में सोलर पंप लगाने के लिए बोरवेल या कुआं (पानी का स्रोत) उपलब्ध है?",
+      "failure_reason_en": "An available water source (borewell/open well) is required for solar pump eligibility.",
+      "failure_reason_hi": "सोलर पंप के लिए खेत में पानी का स्रोत (बोरवेल/कुआं) होना आवश्यक है।"
+    },
+    {
+      "rule_id": "KUSUM-04",
+      "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Landowner / Tenant Consent)",
+      "description_en": "Owner or tenant farmer (with consent) is eligible.",
+      "source": "voice_qa",
+      "field": "farmer_category",
+      "operator": "in",
+      "expected": ["owner", "tenant", "sharecropper"],
+      "question_en": "Are you cultivating this land as the landowner, tenant farmer, or sharecropper?",
+      "question_hi": "क्या आप इस भूमि पर भूमिस्वामी, किरायेदार या बटाईदार किसान के रूप में खेती कर रहे हैं?",
+      "failure_reason_en": "Applicant must be a landowner, tenant, or sharecropper farmer.",
+      "failure_reason_hi": "आवेदक भूमिस्वामी, किरायेदार या बटाईदार किसान होना चाहिए।"
+    }
+  ],
+  "required_documents": [
+    "Aadhaar Card",
+    "MP Khasra / B-1 Land Record and Land Map",
+    "Passport-size Photo & Active Mobile Number",
+    "Bank Passbook",
+    "Notarized Landowner Consent Letter (if tenant/shared land)"
+  ],
+  "csc_verification_notes": [
+    "MPUVNL application requires farmer contribution (~10%) and physical water-source verification."
+  ]
+}

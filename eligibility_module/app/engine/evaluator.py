@@ -6,15 +6,38 @@ from ..schemas.eligibility_result import (
     ClauseOutcome,
     EligibilityBatchResponse,
     FollowUpQuestion,
+    LowConfidenceField,
+    NextAction,
     SchemeEligibilityResult,
     VerdictStatus,
 )
 from .area_normalizer import parse_area_hectares
 from .checklist_builder import build_csc_checklist
-from .confidence_gate import collect_referenced_land_fields, find_low_confidence_fields
+from .confidence_gate import (
+    collect_referenced_land_fields,
+    compute_overall_confidence,
+    find_low_confidence_fields,
+)
 from .rule_loader import DEFAULT_RULES_DIR, load_reference_lists, load_scheme_rules
 
 ConditionState = Literal["PASS", "FAIL", "MISSING"]
+
+_OVERRIDABLE_LAND_FIELDS = {
+    "document_type",
+    "district",
+    "tehsil",
+    "village",
+    "landholder_name",
+    "father_or_husband_name",
+    "khata_number",
+    "khasra_number",
+    "total_area",
+    "area_unit",
+    "land_share",
+    "land_type",
+    "crop_details",
+    "record_year",
+}
 
 
 class EligibilityEvaluator:
@@ -43,26 +66,105 @@ class EligibilityEvaluator:
         ]
 
     def evaluate_all(self, request: EligibilityCheckRequest) -> EligibilityBatchResponse:
-        target_ids = request.scheme_ids or list(self.schemes.keys())
+        effective_request = self._apply_overrides(request)
+        target_ids = effective_request.scheme_ids or list(self.schemes.keys())
+
         results: list[SchemeEligibilityResult] = []
+        referenced_fields: list[str] = []
+        min_thresholds: list[float] = []
+
         for scheme_id in target_ids:
             scheme = self.schemes.get(scheme_id)
             if scheme is None:
                 continue
-            results.append(self.evaluate_scheme(scheme, request))
+            for field_name in collect_referenced_land_fields(scheme["rules"]):
+                if field_name not in referenced_fields:
+                    referenced_fields.append(field_name)
+            min_thresholds.append(float(scheme.get("min_confidence", 0.85)))
+            results.append(self._evaluate_scheme_internal(scheme, effective_request))
 
         normalized_area = parse_area_hectares(
-            request.land_record.total_area,
-            request.land_record.area_unit,
+            effective_request.land_record.total_area,
+            effective_request.land_record.area_unit,
         )
+        overall_confidence = compute_overall_confidence(
+            land_record=effective_request.land_record,
+            referenced_fields=referenced_fields,
+            confirmed_fields=effective_request.confirmed_fields,
+        )
+        confidence_threshold = max(min_thresholds) if min_thresholds else 0.85
+
+        eligible_schemes = [r.scheme_id for r in results if r.status == "ELIGIBLE"]
+        ineligible_schemes = [r.scheme_id for r in results if r.status == "INELIGIBLE"]
+        needing_confirmation = [r.scheme_id for r in results if r.status == "NEEDS_VOICE_CONFIRMATION"]
+        needing_more_info = [r.scheme_id for r in results if r.status == "NEEDS_MORE_INFO"]
+        needing_human_review = [r.scheme_id for r in results if r.status == "NEEDS_HUMAN_REVIEW"]
+
+        pending_confirmations = self._dedupe_confirmations(results)
+        pending_questions = self._dedupe_questions(results)
+        next_action = self._determine_next_action(
+            needing_confirmation=needing_confirmation,
+            needing_more_info=needing_more_info,
+            eligible_schemes=eligible_schemes,
+            ineligible_schemes=ineligible_schemes,
+            needing_human_review=needing_human_review,
+        )
+
+        verified_payload = self._build_handoff_payload(
+            land_record=effective_request.land_record,
+            normalized_area=normalized_area,
+            results=results,
+            eligible_schemes=eligible_schemes,
+        )
+
         return EligibilityBatchResponse(
-            document_type=request.land_record.document_type,
-            verification_status=request.land_record.verification_status,
+            document_type=effective_request.land_record.document_type,
+            verification_status=effective_request.land_record.verification_status,
             normalized_area_hectares=normalized_area,
+            overall_confidence=overall_confidence,
+            confidence_threshold=confidence_threshold,
+            next_action=next_action,
+            eligible_schemes=eligible_schemes,
+            ineligible_schemes=ineligible_schemes,
+            schemes_needing_confirmation=needing_confirmation,
+            schemes_needing_more_info=needing_more_info,
+            schemes_needing_human_review=needing_human_review,
+            pending_confirmation_prompts=pending_confirmations,
+            pending_follow_up_questions=pending_questions,
+            verified_applicant_payload=verified_payload,
             results=results,
         )
 
     def evaluate_scheme(
+        self,
+        scheme: dict[str, Any],
+        request: EligibilityCheckRequest,
+    ) -> SchemeEligibilityResult:
+        effective_request = self._apply_overrides(request)
+        return self._evaluate_scheme_internal(scheme, effective_request)
+
+    def _apply_overrides(self, request: EligibilityCheckRequest) -> EligibilityCheckRequest:
+        if not request.field_overrides:
+            return request
+        valid_updates = {
+            k: v
+            for k, v in request.field_overrides.items()
+            if k in _OVERRIDABLE_LAND_FIELDS and v is not None
+        }
+        if not valid_updates:
+            return request
+        updated_record = request.land_record.model_copy(update=valid_updates)
+        merged_confirmed = list(
+            dict.fromkeys([*request.confirmed_fields, *valid_updates.keys()])
+        )
+        return request.model_copy(
+            update={
+                "land_record": updated_record,
+                "confirmed_fields": merged_confirmed,
+            }
+        )
+
+    def _evaluate_scheme_internal(
         self,
         scheme: dict[str, Any],
         request: EligibilityCheckRequest,
@@ -169,6 +271,72 @@ class EligibilityEvaluator:
             required_documents=scheme.get("required_documents", []),
             csc_checklist=csc_checklist,
         )
+
+    @staticmethod
+    def _dedupe_confirmations(results: list[SchemeEligibilityResult]) -> list[LowConfidenceField]:
+        seen: set[str] = set()
+        items: list[LowConfidenceField] = []
+        for res in results:
+            for item in res.low_confidence_fields:
+                if item.field not in seen:
+                    seen.add(item.field)
+                    items.append(item)
+        return items
+
+    @staticmethod
+    def _dedupe_questions(results: list[SchemeEligibilityResult]) -> list[FollowUpQuestion]:
+        seen: set[str] = set()
+        items: list[FollowUpQuestion] = []
+        for res in results:
+            for q in res.follow_up_questions:
+                if q.field not in seen:
+                    seen.add(q.field)
+                    items.append(q)
+        return items
+
+    @staticmethod
+    def _determine_next_action(
+        needing_confirmation: list[str],
+        needing_more_info: list[str],
+        eligible_schemes: list[str],
+        ineligible_schemes: list[str],
+        needing_human_review: list[str],
+    ) -> NextAction:
+        if needing_confirmation:
+            return "ASK_VOICE_CONFIRMATION"
+        if needing_more_info:
+            return "ASK_FOLLOW_UP"
+        if needing_human_review and not eligible_schemes and not ineligible_schemes:
+            return "REFER_TO_CSC"
+        return "DELIVER_VERDICT"
+
+    @staticmethod
+    def _build_handoff_payload(
+        land_record: LandRecordInput,
+        normalized_area: Optional[float],
+        results: list[SchemeEligibilityResult],
+        eligible_schemes: list[str],
+    ) -> dict[str, Any]:
+        return {
+            "landholder_name": land_record.landholder_name,
+            "father_or_husband_name": land_record.father_or_husband_name,
+            "district": land_record.district,
+            "tehsil": land_record.tehsil,
+            "village": land_record.village,
+            "khata_number": land_record.khata_number,
+            "khasra_number": land_record.khasra_number,
+            "normalized_area_hectares": normalized_area,
+            "land_share": land_record.land_share,
+            "land_type": land_record.land_type,
+            "crop_details": land_record.crop_details,
+            "record_year": land_record.record_year,
+            "eligible_schemes": eligible_schemes,
+            "required_documents_by_scheme": {
+                r.scheme_id: r.required_documents
+                for r in results
+                if r.status == "ELIGIBLE"
+            },
+        }
 
     def _resolve_verdict(
         self,

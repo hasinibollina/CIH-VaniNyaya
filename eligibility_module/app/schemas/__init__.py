@@ -2,7 +2,9 @@
 
 from .applicant_profile import (
     EligibilityCheckRequest,
+    ExtractionResponseInput,
     LandRecordInput,
+    OcrEligibilityRequest,
     VoiceResponses,
 )
 from .eligibility_result import (
@@ -10,16 +12,20 @@ from .eligibility_result import (
     EligibilityBatchResponse,
     FollowUpQuestion,
     LowConfidenceField,
+    NextAction,
     SchemeEligibilityResult,
 )
 
 __all__ = [
     "EligibilityCheckRequest",
+    "ExtractionResponseInput",
     "LandRecordInput",
+    "OcrEligibilityRequest",
     "VoiceResponses",
     "ClauseOutcome",
     "EligibilityBatchResponse",
     "FollowUpQuestion",
     "LowConfidenceField",
+    "NextAction",
     "SchemeEligibilityResult",
 ]
