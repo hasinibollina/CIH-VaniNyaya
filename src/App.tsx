@@ -764,6 +764,7 @@ export default function App() {
             farmer={draft.farmer}
             confirmedFields={draft.ocrConfirmedFields}
             fieldOverrides={draft.ocrFieldOverrides}
+            provenanceRecords={draft.batchEligibility?.provenance_records}
             conflicts={draft.batchEligibility?.conflicts ?? []}
             lowConfidencePrompts={
               draft.batchEligibility?.pending_confirmation_prompts ?? []
@@ -828,12 +829,19 @@ export default function App() {
                 : activeFollowUps
             }
             voiceAnswers={draft.voiceAnswersByField}
-            onSubmitAnswer={(fieldName, value, source) => {
-              setDraft((d) => ({
-                ...d,
-                voiceAnswersByField: { ...d.voiceAnswersByField, [fieldName]: value },
-                voiceAnswerSources: { ...d.voiceAnswerSources, [fieldName]: source },
-              }))
+            onSubmitAnswer={async (fieldName, value, source) => {
+              const nextDraft: DraftState = {
+                ...draft,
+                voiceAnswersByField: { ...draft.voiceAnswersByField, [fieldName]: value },
+                voiceAnswerSources: { ...draft.voiceAnswerSources, [fieldName]: source },
+              }
+              setDraft(nextDraft)
+              try {
+                const updatedBatch = await runBatchEvaluation(nextDraft)
+                return updatedBatch.pending_follow_up_questions.length
+              } catch {
+                return undefined
+              }
             }}
             onFinish={() => navigate('checking')}
           />

@@ -209,6 +209,7 @@ export interface ApiEligibilityBatchResponse {
   schemes_needing_verification: string[]
   schemes_pending: string[]
   conflicts: ApiConflictItem[]
+  provenance_records?: Array<{ field: string; effective_value?: string | null }>
   pending_confirmation_prompts: ApiLowConfidenceField[]
   pending_follow_up_questions: ApiFollowUpQuestion[]
   verified_applicant_payload: Record<string, unknown>

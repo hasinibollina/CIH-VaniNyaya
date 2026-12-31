@@ -513,6 +513,7 @@ export function ConfirmDetailsScreen({
   farmer,
   confirmedFields,
   fieldOverrides,
+  provenanceRecords,
   conflicts,
   lowConfidencePrompts,
   onConfirmField,
@@ -525,6 +526,7 @@ export function ConfirmDetailsScreen({
   farmer: FarmerProfile
   confirmedFields: string[]
   fieldOverrides: Record<string, string>
+  provenanceRecords?: Array<{ field: string; effective_value?: string | null }>
   conflicts: ApiConflictItem[]
   lowConfidencePrompts: ApiLowConfidenceField[]
   onConfirmField: (field: string) => void
@@ -539,6 +541,9 @@ export function ConfirmDetailsScreen({
   const recRef = useRef<SpeechRecognizer | null>(null)
 
   const lowConfMap = new Map(lowConfidencePrompts.map((p) => [p.field, p]))
+  const provenanceMap = new Map(
+    (provenanceRecords ?? []).map((p) => [p.field, p.effective_value ?? '']),
+  )
 
   const rows: Array<{ key: keyof OcrLandRecordPayload; labelHi: string; labelEn: string }> = [
     { key: 'landholder_name', labelHi: 'भूमिस्वामी का नाम', labelEn: 'Landholder name' },
@@ -612,6 +617,7 @@ export function ConfirmDetailsScreen({
           const originalVal = ocrRecord[row.key]
           const effectiveVal =
             fieldOverrides[row.key] ??
+            provenanceMap.get(row.key) ??
             (typeof originalVal === 'string' ? originalVal : '') ??
             ''
           const lowItem = lowConfMap.get(row.key)
@@ -738,12 +744,17 @@ export function MissingInfoScreen({
   consentGiven: boolean
   questions: ApiFollowUpQuestion[]
   voiceAnswers: Record<string, string>
-  onSubmitAnswer: (field: string, value: string, source: 'voice' | 'button' | 'text') => void
+  onSubmitAnswer: (
+    field: string,
+    value: string,
+    source: 'voice' | 'button' | 'text',
+  ) => Promise<number | void> | void
   onFinish: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [qIdx, setQIdx] = useState(0)
   const [listening, setListening] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [voiceError, setVoiceError] = useState<ErrorCode | null>(null)
   const [numberInput, setNumberInput] = useState('')
   const recRef = useRef<SpeechRecognizer | null>(null)
@@ -785,14 +796,26 @@ export function MissingInfoScreen({
   const q = questions[safeIdx]
   const currentVal = voiceAnswers[q.field] ?? ''
 
-  function advanceWith(value: string, source: 'voice' | 'button' | 'text') {
-    onSubmitAnswer(q.field, value, source)
+  async function advanceWith(value: string, source: 'voice' | 'button' | 'text') {
+    if (submitting) return
+    setSubmitting(true)
     setNumberInput('')
     setVoiceError(null)
-    if (safeIdx < questions.length - 1) {
-      setQIdx(safeIdx + 1)
-    } else {
-      onFinish()
+    try {
+      const remainingCount = await onSubmitAnswer(q.field, value, source)
+      if (typeof remainingCount === 'number') {
+        if (remainingCount === 0) {
+          onFinish()
+        } else {
+          setQIdx(0)
+        }
+      } else if (safeIdx < questions.length - 1) {
+        setQIdx(safeIdx + 1)
+      } else {
+        onFinish()
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 

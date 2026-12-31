@@ -543,7 +543,10 @@ class EligibilityEvaluator:
                 if state == "PASS":
                     return "PASS", src, []
                 if state == "UNKNOWN":
-                    unknown_children.extend(child_missing)
+                    # Ask only the first unanswered voice_qa branch in an any_of group;
+                    # secondary exception questions (e.g. Group D) are only asked if needed.
+                    if src == "not_sure" or not unknown_children:
+                        unknown_children.extend(child_missing)
                 sources.append(src)
             if unknown_children:
                 return "UNKNOWN", sources[0] if sources else "missing", unknown_children
