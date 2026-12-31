@@ -189,14 +189,24 @@ export function HelpCscScreen({
         </h2>
         <p className="text-[16px] text-vn-muted">
           {t(
-            'नमूना हेल्पलाइन (रिलीज़ से पहले असली नंबर जोड़ें)',
-            'Placeholder helpline (replace before release)',
+            'भारत सरकार और मध्य प्रदेश के आधिकारिक टोल-फ्री किसान हेल्पलाइन नंबर:',
+            'Official toll-free Government of India & Madhya Pradesh farmer helplines:',
           )}
         </p>
-        <a href="tel:+911800000000" className={BTN_PRIMARY}>
+        <a href="tel:18001801551" className={BTN_PRIMARY}>
           <Icon name="phone" size={22} />
-          <span>1800-000-000 ({t('नमूना', 'Placeholder')})</span>
+          <span>1800-180-1551 · {t('किसान कॉल सेंटर (टोल-फ्री)', 'Kisan Call Centre (Toll-Free)')}</span>
         </a>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <a href="tel:155261" className={BTN_SECONDARY}>
+            <Icon name="phone" size={20} />
+            <span>155261 · {t('पीएम-किसान', 'PM-KISAN')}</span>
+          </a>
+          <a href="tel:181" className={BTN_SECONDARY}>
+            <Icon name="phone" size={20} />
+            <span>181 · {t('म.प्र. सीएम हेल्पलाइन', 'MP CM Helpline')}</span>
+          </a>
+        </div>
       </div>
 
       <div className={`${CARD_CLASS} space-y-4`}>
