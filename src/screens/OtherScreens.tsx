@@ -270,6 +270,46 @@ export function HelpCscScreen({
         </div>
       </div>
 
+      <div className={`${CARD_CLASS} space-y-3`}>
+        <h3 className="text-[22px] font-bold text-vn-text">
+          {t('इस प्रीव्यू के बारे में', 'About this preview')}
+        </h3>
+        <div className="space-y-2">
+          {[
+            {
+              qHi: 'क्या मेरी जानकारी सुरक्षित रहती है?',
+              qEn: 'Are my details saved?',
+              aHi: 'आपकी अनुमति के बिना कोई दस्तावेज़ साझा नहीं होता। स्थानीय ड्राफ्ट आपके ब्राउज़र में और तैयार किए गए आवेदन डेटाबेस में सुरक्षित रहते हैं। कच्चे दस्तावेज़ फोटो सहेजे नहीं जाते।',
+              aEn: 'Nothing is submitted without your explicit confirmation. Local session drafts stay in your browser and prepared scheme applications are stored in the project database; raw document images are not permanently saved.',
+            },
+            {
+              qHi: 'क्या यह सरकारी अंतिम निर्णय है?',
+              qEn: 'Is this an official decision?',
+              aHi: 'नहीं। यह नियम-आधारित पात्रता अनुमान है। अंतिम स्वीकृति केवल संबंधित सरकारी पोर्टल और सत्यापित भूमि अभिलेखों के आधार पर अधिकारी ही देते हैं।',
+              aEn: 'No. This is a rule-based eligibility check to guide you. Official approval is always granted only by the government portal after verifying official records and OTP.',
+            },
+            {
+              qHi: 'पायलट संस्करण में आगे क्या जुड़ा है?',
+              qEn: 'What is planned for the pilot?',
+              aHi: 'टीममेट के लाइव PaddleOCR सेवा, ईमेल SMTP OTP और मध्य प्रदेश के अतिरिक्त जिलों व CSC सहायता का पूर्ण एकीकरण।',
+              aEn: 'Full integration with live PaddleOCR document scanning, production SMTP email OTP, and expanded district-level CSC assistance across Madhya Pradesh.',
+            },
+          ].map((faq) => (
+            <details
+              key={faq.qEn}
+              className="rounded-[12px] border border-vn-border bg-vn-bg px-4 py-3"
+            >
+              <summary className="cursor-pointer text-[17px] font-bold text-vn-text">
+                {t(faq.qHi, faq.qEn)}
+              </summary>
+              <p className="mt-2 text-[15px] leading-relaxed text-vn-muted">
+                {t(faq.aHi, faq.aEn)}
+              </p>
+            </details>
+          ))}
+        </div>
+      </div>
+
       <div className="space-y-3">
         {hasUnfinished && (
           <button type="button" onClick={onResumeUnfinished} className={BTN_PRIMARY}>

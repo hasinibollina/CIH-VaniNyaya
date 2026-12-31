@@ -27,6 +27,8 @@ export function HomeScreen({
   onToggleLang,
   onStartVoice,
   onOpenCategory,
+  onBrowseSchemes,
+  onCheckDocuments,
   onResumeApp,
 }: {
   lang: Lang
@@ -35,6 +37,8 @@ export function HomeScreen({
   onToggleLang: () => void
   onStartVoice: () => void
   onOpenCategory: (cat: 'farming' | 'business' | 'help') => void
+  onBrowseSchemes?: () => void
+  onCheckDocuments?: () => void
   onResumeApp: (app: ApplicationRecord) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
@@ -100,6 +104,22 @@ export function HomeScreen({
             'Example: "I need help for farming"',
           )}
         </p>
+        {(onBrowseSchemes || onCheckDocuments) && (
+          <div className="mt-4 grid w-full gap-2 sm:grid-cols-2">
+            {onBrowseSchemes && (
+              <button type="button" onClick={onBrowseSchemes} className={BTN_SECONDARY}>
+                <Icon name="search" size={20} />
+                <span>{t('योजनाएँ देखें', 'Browse schemes')}</span>
+              </button>
+            )}
+            {onCheckDocuments && (
+              <button type="button" onClick={onCheckDocuments} className={BTN_SECONDARY}>
+                <Icon name="doc" size={20} />
+                <span>{t('कागज़ जाँचें', 'Check documents')}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -329,6 +349,7 @@ export function SchemesScreen({
   onCheckEligibility,
   onProceedToApplication,
   onRetryCatalog,
+  onClearFilter,
   onCheckDetailsOrCsc,
 }: {
   lang: Lang
@@ -340,11 +361,21 @@ export function SchemesScreen({
   onCheckEligibility: (schemeId: string) => void
   onProceedToApplication: (schemeId: string) => void
   onRetryCatalog: () => void
+  onClearFilter?: () => void
   onCheckDetailsOrCsc: (target: ScreenId) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [expandedSchemeId, setExpandedSchemeId] = useState<string | null>(null)
 
-  const items = catalog.length
+  const suggestedChips = [
+    { key: 'PM-KISAN', hi: 'पीएम-किसान', en: 'PM-KISAN', query: 'PM-KISAN' },
+    { key: 'insurance', hi: 'फसल बीमा', en: 'Crop insurance', query: 'insurance' },
+    { key: 'loan', hi: 'कर्ज़ / मुद्रा', en: 'Loan / MUDRA', query: 'loan' },
+    { key: 'solar', hi: 'सोलर पंप', en: 'Solar pump', query: 'solar' },
+  ]
+
+  const categoryFiltered = catalog.length
     ? catalog.filter(
         (s) =>
           schemeIds.length === 0 ||
@@ -352,6 +383,27 @@ export function SchemesScreen({
           schemeIds.includes(s.ui_id),
       )
     : []
+
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const items = normalizedQuery
+    ? categoryFiltered.filter((s) => {
+        const haystack = [
+          s.scheme_name,
+          s.scheme_name_hi,
+          s.benefit,
+          s.benefit_hi,
+          s.description_en,
+          s.description_hi,
+          s.applicant_criteria_en,
+          s.applicant_criteria_hi,
+          s.category,
+          s.jurisdiction,
+        ]
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(normalizedQuery)
+      })
+    : categoryFiltered
 
   if (catalogError) {
     return (
@@ -372,7 +424,7 @@ export function SchemesScreen({
     )
   }
 
-  if (items.length === 0) {
+  if (categoryFiltered.length === 0) {
     return (
       <div className="space-y-4">
         <ErrorNotice
@@ -388,15 +440,102 @@ export function SchemesScreen({
 
   return (
     <div className="space-y-4">
-      <h2 className="text-[28px] font-bold text-vn-text">
-        {t('आपके लिए योजनाएँ', 'Schemes for you')}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[28px] font-bold text-vn-text">
+          {t('आपके लिए योजनाएँ', 'Find schemes')}
+        </h2>
+        <span className="rounded-[8px] border border-vn-border bg-white px-3 py-1 text-[15px] font-bold text-vn-muted">
+          {t(
+            `${items.length} / ${catalog.length} योजनाएँ`,
+            `Showing ${items.length} of ${catalog.length}`,
+          )}
+        </span>
+      </div>
+
+      <div className={`${CARD_CLASS} space-y-3`}>
+        <label htmlFor="scheme-search" className="block text-[18px] font-bold text-vn-text">
+          {t('योजना खोजें', 'Search schemes')}
+        </label>
+        <div className="relative flex items-center gap-2">
+          <input
+            id="scheme-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t(
+              'नाम या लाभ लिखें (जैसे: किसान, बीमा, ऋण)',
+              'Search by name or benefit (e.g. KISAN, insurance, loan)',
+            )}
+            className={INPUT_CLASS}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="min-h-[48px] shrink-0 rounded-[12px] border-2 border-vn-border bg-vn-bg px-3 text-[15px] font-bold text-vn-text"
+            >
+              {t('साफ़ करें', 'Clear')}
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {suggestedChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => setSearchQuery(chip.query)}
+              className={`min-h-[40px] rounded-full border px-3 py-1 text-[14px] font-bold ${
+                normalizedQuery === chip.query.toLowerCase()
+                  ? 'border-vn-green bg-vn-green text-white'
+                  : 'border-vn-border bg-vn-bg text-vn-text'
+              }`}
+            >
+              {t(chip.hi, chip.en)}
+            </button>
+          ))}
+          {schemeIds.length > 0 && onClearFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('')
+                onClearFilter()
+              }}
+              className="min-h-[40px] rounded-full border border-vn-green bg-vn-green-soft px-3 py-1 text-[14px] font-bold text-vn-green"
+            >
+              {t('सभी योजनाएँ दिखाएँ', 'Show all schemes')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {items.length === 0 && (
+        <div className={`${CARD_CLASS} space-y-3 text-center`}>
+          <p className="text-[18px] font-bold text-vn-text">
+            {t(
+              'इस खोज से कोई योजना नहीं मिली।',
+              'No schemes match your search.',
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('')
+              onClearFilter?.()
+            }}
+            className={BTN_SECONDARY}
+          >
+            {t('सभी योजनाएँ दिखाएँ', 'Show all schemes')}
+          </button>
+        </div>
+      )}
 
       {items.map((s) => {
         const evalRes = batchEligibility?.results.find(
           (r) => r.scheme_id === s.scheme_id || r.ui_id === s.ui_id,
         )
         const isChecking = checkingSchemeId === s.scheme_id
+        const staticMeta = SCHEMES.find((m) => m.id === s.ui_id)
+        const isExpanded = expandedSchemeId === s.scheme_id
 
         let badgeClass = 'bg-vn-bg text-vn-muted border border-vn-border'
         let badgeIcon = 'help'
@@ -480,6 +619,72 @@ export function SchemesScreen({
             )}
 
             <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedSchemeId(isExpanded ? null : s.scheme_id)
+                }
+                className={BTN_SECONDARY}
+              >
+                <span>
+                  {isExpanded
+                    ? t('योजना विवरण छिपाएँ', 'Hide scheme details')
+                    : t('योजना विवरण देखें', 'View scheme details')}
+                </span>
+              </button>
+
+              {isExpanded && (
+                <div className="rounded-[12px] border border-vn-border bg-vn-bg p-4 space-y-2.5 text-[16px] text-vn-text">
+                  <p>{t(s.description_hi, s.description_en)}</p>
+                  {staticMeta && (
+                    <div className="space-y-1">
+                      <p className="font-bold text-vn-green">
+                        {staticMeta.ruleClause}
+                      </p>
+                      <p>{t(staticMeta.ruleTextHi, staticMeta.ruleTextEn)}</p>
+                      <p className="text-[14px] text-vn-muted">
+                        {t('आधिकारिक स्रोत:', 'Official source:')}{' '}
+                        {staticMeta.ruleSource}
+                      </p>
+                    </div>
+                  )}
+                  {s.verification_requirements.length > 0 && (
+                    <p>
+                      <strong>
+                        {t('सत्यापन आवश्यकता:', 'Verification required:')}
+                      </strong>{' '}
+                      {s.verification_requirements.join(', ')}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {s.requires_land_record && (
+                      <button
+                        type="button"
+                        onClick={() => onCheckDetailsOrCsc('choose-doc')}
+                        className="min-h-[44px] rounded-[10px] border border-vn-green bg-white px-3 py-1.5 text-[15px] font-bold text-vn-green"
+                      >
+                        {t('भूमि रिकॉर्ड जाँचें', 'Review land record')}
+                      </button>
+                    )}
+                    {(s.application_portal?.portal_url || staticMeta?.portalUrl) && (
+                      <a
+                        href={
+                          s.application_portal?.portal_url || staticMeta?.portalUrl
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-vn-border bg-white px-3 py-1.5 text-[15px] font-bold text-vn-text"
+                      >
+                        <Icon name="external" size={16} />
+                        <span>
+                          {t('आधिकारिक वेबसाइट', 'Official scheme website')}
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
                 disabled={isChecking}

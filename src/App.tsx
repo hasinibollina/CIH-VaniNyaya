@@ -602,6 +602,11 @@ export default function App() {
               setSchemeFilterIds(ids)
               navigate('schemes')
             }}
+            onBrowseSchemes={() => {
+              setSchemeFilterIds([])
+              navigate('schemes')
+            }}
+            onCheckDocuments={() => navigate('choose-doc')}
             onResumeApp={(app) =>
               navigate(app.resumeScreen, { selectedSchemeId: app.schemeId })
             }
@@ -652,6 +657,7 @@ export default function App() {
               navigate('form-filling', { selectedSchemeId: sid })
             }
             onRetryCatalog={() => void loadCatalog()}
+            onClearFilter={() => setSchemeFilterIds([])}
             onCheckDetailsOrCsc={(target) => navigate(target)}
           />
         )}
@@ -1009,6 +1015,18 @@ export default function App() {
             onSignOut={() => void handleClearAllAndReset('mobile')}
           />
         )}
+
+        <footer className="border-t border-vn-border pt-4 text-center text-[13px] text-vn-muted">
+          <p className="font-bold">
+            {t('वाणी-न्याय – नागरिक कल्याण सहायक', 'VaniNyaya – Citizen welfare assistant')}
+          </p>
+          <p>
+            {t(
+              'प्रोटोटाइप – यह आधिकारिक सरकारी पोर्टल नहीं है।',
+              'Prototype – Not an official government portal.',
+            )}
+          </p>
+        </footer>
       </main>
 
       {showBottomBar && (
