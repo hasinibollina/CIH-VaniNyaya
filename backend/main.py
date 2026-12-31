@@ -32,7 +32,14 @@ app = FastAPI(title="VaniNyaya Integrated Backend", version="0.2.0")
 otp_service = PlatformOtpService()
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:8443")
-allowed_origins = list({frontend_origin, "http://localhost:8443", "http://localhost:5173"})
+extra_origins = [
+    o.strip()
+    for o in os.getenv("FRONTEND_ORIGINS", "").split(",")
+    if o.strip()
+]
+allowed_origins = list(
+    {frontend_origin, "http://localhost:8443", "http://localhost:5173", *extra_origins}
+)
 
 app.add_middleware(
     CORSMiddleware,

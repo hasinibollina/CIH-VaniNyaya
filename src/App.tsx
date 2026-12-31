@@ -283,7 +283,13 @@ export default function App() {
         navigate('result')
         return
       }
-      if (selected.status === 'NEEDS_VERIFICATION' && !draft.ocrRecord && selected.missing_information.some((m) => m.includes('khasra') || m.includes('total_area'))) {
+      if (
+        selected.status === 'NEEDS_VERIFICATION' &&
+        !draft.ocrRecord &&
+        selected.missing_information.some((m) =>
+          ['khasra_number', 'khata_number', 'total_area', 'land_type', 'crop_details', 'district'].includes(m),
+        )
+      ) {
         navigate('choose-doc', { selectedSchemeId: selected.scheme_id, batchEligibility: batch })
       } else if (
         selected.conflicting_information.length > 0 ||
@@ -873,6 +879,7 @@ export default function App() {
             onPrepared={(preparedApplication) =>
               setDraft((d) => ({ ...d, preparedApplication }))
             }
+            onUpdatePhone={(phone) => setDraft((d) => ({ ...d, phone }))}
             onProceedToPortal={() => navigate('portal-gate')}
             onBackToDetails={() =>
               navigate(draft.ocrRecord ? 'confirm-details' : 'registration')

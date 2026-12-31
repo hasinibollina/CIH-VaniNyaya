@@ -86,5 +86,18 @@ The response returns `next_action` so the Voice/Frontend layer always knows the 
    - `ineligible_schemes` lists failed schemes along with `failed_clauses` (`clause_ref`, `reason_hi`, `reason_en`).
    - `verified_applicant_payload` provides normalized, voice-verified fields (`normalized_area_hectares`, `eligible_schemes`, `required_documents_by_scheme`, etc.) ready for spoken explanation and Playwright portal auto-fill.
 
-4. **`next_action: "REFER_TO_CSC"`**
+4. **`next_recommended_action: "REFER_TO_CSC"`**
    - Triggered when critical land fields are missing/unreadable or confidence confirmation failed. Present `csc_checklist` to the user.
+
+---
+
+## 4. Deployment & Environment Variables
+
+- **Frontend (`.env`):**
+  - `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` (for Real Email OTP / Auth)
+  - `VITE_API_BASE_URL` (URL of the deployed FastAPI backend, e.g. `https://api.yourdomain.com`)
+  - `VITE_OCR_API_URL` *(optional)* — URL of Teammate 1's OCR extraction endpoint (`POST` multipart `file` → `ExtractionResponse` JSON)
+- **Backend (`backend/.env`):**
+  - `SUPABASE_URL`, `SUPABASE_JWT_SECRET` *(optional for ES256/RS256)*
+  - `FRONTEND_ORIGIN` / `FRONTEND_ORIGINS` (comma-separated deployed frontend URLs for CORS)
+  - `TEXTBEE_API_KEY` & `TEXTBEE_DEVICE_ID` *(optional, if using TextBee Android SMS OTP)*
