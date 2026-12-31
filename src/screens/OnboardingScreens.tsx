@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CONSENT_QA } from '../data/mockData'
+import { sendPlatformLoginOtp, verifyPlatformLoginOtp } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import {
   BTN_PRIMARY,
@@ -177,6 +178,8 @@ export function IntroScreen({
   )
 }
 
+export type OtpProviderMode = 'textbee' | 'supabase' | 'demo'
+
 export function MobileScreen({
   lang,
   initialPhone,
@@ -186,7 +189,7 @@ export function MobileScreen({
   lang: Lang
   initialPhone: string
   isOffline: boolean
-  onSendOtp: (phone: string, demoMode: boolean) => void
+  onSendOtp: (phone: string, provider: OtpProviderMode) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [phone, setPhone] = useState(initialPhone)
@@ -211,14 +214,25 @@ export function MobileScreen({
     setServiceErr(null)
     setBusy(true)
     try {
+      // 1. Prefer real TextBee SMS gateway when configured on backend
+      const textbeeRes = await sendPlatformLoginOtp(digits)
+      if (textbeeRes.ok) {
+        onSendOtp(digits, 'textbee')
+        return
+      }
+      if (textbeeRes.configured) {
+        setServiceErr('service_unavailable')
+        return
+      }
+
+      // 2. Fallback to Supabase Phone Auth if configured
       const { error } = await supabase.auth.signInWithOtp({
         phone: `+91${digits}`,
       })
       if (error) {
-        // Keep Supabase mobile verification wired, while allowing demo continuation if SMS provider is not enabled
         setServiceErr('service_unavailable')
       } else {
-        onSendOtp(digits, false)
+        onSendOtp(digits, 'supabase')
       }
     } catch {
       setServiceErr('service_unavailable')
@@ -278,7 +292,7 @@ export function MobileScreen({
           lang={lang}
           onRetry={() => setServiceErr(null)}
           secondaryLabel={t('नमूना OTP से आगे बढ़ें', 'Continue with demo OTP')}
-          onSecondary={() => onSendOtp(digits, true)}
+          onSecondary={() => onSendOtp(digits, 'demo')}
         />
       )}
 
@@ -298,14 +312,14 @@ export function MobileScreen({
 export function OtpScreen({
   lang,
   phone,
-  demoMode,
+  provider,
   isOffline,
   onChangeNumber,
   onVerified,
 }: {
   lang: Lang
   phone: string
-  demoMode: boolean
+  provider: OtpProviderMode
   isOffline: boolean
   onChangeNumber: () => void
   onVerified: () => void
@@ -364,7 +378,7 @@ export function OtpScreen({
       setErrorCode('offline')
       return
     }
-    if (demoMode) {
+    if (provider === 'demo') {
       if (otp === '000000') {
         setErrorCode('otp_invalid')
         return
@@ -375,15 +389,24 @@ export function OtpScreen({
     setBusy(true)
     setErrorCode(null)
     try {
-      const { error } = await supabase.auth.verifyOtp({
-        phone: `+91${phone}`,
-        token: otp,
-        type: 'sms',
-      })
-      if (error) {
-        setErrorCode('otp_invalid')
+      if (provider === 'textbee') {
+        const res = await verifyPlatformLoginOtp(phone, otp)
+        if (!res.ok) {
+          setErrorCode('otp_invalid')
+        } else {
+          onVerified()
+        }
       } else {
-        onVerified()
+        const { error } = await supabase.auth.verifyOtp({
+          phone: `+91${phone}`,
+          token: otp,
+          type: 'sms',
+        })
+        if (error) {
+          setErrorCode('otp_invalid')
+        } else {
+          onVerified()
+        }
       }
     } catch {
       setErrorCode('otp_invalid')
@@ -397,7 +420,13 @@ export function OtpScreen({
     setErrorCode(null)
     setOtp('')
     setSecondsLeft(30)
-    if (!demoMode && !isOffline) {
+    if (provider === 'textbee' && !isOffline) {
+      try {
+        await sendPlatformLoginOtp(phone)
+      } catch {
+        // Handled cleanly
+      }
+    } else if (provider === 'supabase' && !isOffline) {
       try {
         await supabase.auth.signInWithOtp({ phone: `+91${phone}` })
       } catch {
@@ -423,7 +452,7 @@ export function OtpScreen({
           </button>
         </div>
 
-        {demoMode && (
+        {provider === 'demo' && (
           <p className="mt-3 rounded-[12px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
             {t(
               'नमूना मोड: कोई भी 6 अंक डालें (जैसे 123456)।',

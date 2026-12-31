@@ -152,6 +152,56 @@ export async function prepareSchemeApplication(
   })
 }
 
+export async function sendPlatformLoginOtp(mobileNumber: string): Promise<{
+  ok: boolean
+  configured: boolean
+  message: string
+}> {
+  const res = await fetch(`${API_BASE}/auth/otp/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mobile_number: mobileNumber }),
+  })
+  if (res.status === 503) {
+    return { ok: false, configured: false, message: 'TextBee SMS not configured.' }
+  }
+  if (!res.ok) {
+    let detail = `Failed to send OTP (${res.status})`
+    try {
+      const err = (await res.json()) as { detail?: string }
+      if (err.detail) detail = err.detail
+    } catch {
+      // Ignore parse failure
+    }
+    return { ok: false, configured: true, message: detail }
+  }
+  const data = (await res.json()) as { message: string }
+  return { ok: true, configured: true, message: data.message }
+}
+
+export async function verifyPlatformLoginOtp(
+  mobileNumber: string,
+  otpCode: string,
+): Promise<{ ok: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mobile_number: mobileNumber, otp_code: otpCode }),
+  })
+  if (!res.ok) {
+    let detail = 'Invalid or expired OTP.'
+    try {
+      const err = (await res.json()) as { detail?: string }
+      if (err.detail) detail = err.detail
+    } catch {
+      // Ignore parse failure
+    }
+    return { ok: false, message: detail }
+  }
+  const data = (await res.json()) as { message: string }
+  return { ok: true, message: data.message }
+}
+
 export async function requestGovernmentPortalOtp(
   draftId: string,
   mobileNumber: string,

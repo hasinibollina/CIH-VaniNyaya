@@ -22,6 +22,7 @@ import {
   MobileScreen,
   OtpScreen,
 } from './screens/OnboardingScreens'
+import type { OtpProviderMode } from './screens/OnboardingScreens'
 import { RegistrationScreen } from './screens/RegistrationScreen'
 import {
   HomeScreen,
@@ -110,7 +111,7 @@ export default function App() {
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   )
-  const [otpDemoMode, setOtpDemoMode] = useState(true)
+  const [otpProvider, setOtpProvider] = useState<OtpProviderMode>('demo')
   const [catalog, setCatalog] = useState<ApiSchemeCatalogItem[]>([])
   const [catalogError, setCatalogError] = useState<string | null>(null)
   const [schemeFilterIds, setSchemeFilterIds] = useState<string[]>([])
@@ -510,8 +511,8 @@ export default function App() {
             lang={lang}
             initialPhone={draft.phone}
             isOffline={isOffline}
-            onSendOtp={(phone, demoMode) => {
-              setOtpDemoMode(demoMode)
+            onSendOtp={(phone, provider) => {
+              setOtpProvider(provider)
               navigate('otp', { phone })
             }}
           />
@@ -521,7 +522,7 @@ export default function App() {
           <OtpScreen
             lang={lang}
             phone={draft.phone}
-            demoMode={otpDemoMode}
+            provider={otpProvider}
             isOffline={isOffline}
             onChangeNumber={() => navigate('mobile')}
             onVerified={() =>

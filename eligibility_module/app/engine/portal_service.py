@@ -1,9 +1,13 @@
 import hashlib
+import os
 import re
 import secrets
 import time
 import uuid
 from dataclasses import dataclass
+from typing import Callable, Optional
+
+import httpx
 
 from ..schemas.application_workflow import (
     PortalOtpRequest,
@@ -36,10 +40,32 @@ class PortalWorkflowService:
         self,
         store: ApplicationSessionStore,
         otp_ttl_seconds: int = 300,
+        sms_sender: Optional[Callable[[str, str], object]] = None,
     ) -> None:
         self.store = store
         self.otp_ttl_seconds = otp_ttl_seconds
+        self.sms_sender = sms_sender
         self._challenges: dict[str, _EphemeralOtpChallenge] = {}
+
+    @staticmethod
+    def _send_via_textbee_if_configured(phone_e164: str, message: str) -> bool:
+        api_key = os.getenv("TEXTBEE_API_KEY", "").strip()
+        if not api_key:
+            return False
+        device_id = os.getenv("TEXTBEE_DEVICE_ID", "").strip()
+        payload: dict[str, object] = {
+            "recipients": [phone_e164],
+            "message": message,
+        }
+        if device_id:
+            payload["deviceId"] = device_id
+        resp = httpx.post(
+            "https://api.textbee.dev/api/v1/gateway/send-sms",
+            json=payload,
+            headers={"x-api-key": api_key, "Content-Type": "application/json"},
+            timeout=15.0,
+        )
+        return resp.status_code < 400
 
     @staticmethod
     def _hash_otp(otp: str) -> str:
@@ -88,8 +114,25 @@ class PortalWorkflowService:
         if not _MOBILE_RE.match(digits):
             raise ValueError("Invalid 10-digit mobile number for portal OTP.")
 
-        # Generate ephemeral 6-digit sandbox challenge (never stored in SQLite/logs)
-        otp_code = test_fixed_otp or ("123456" if req.demo_mode else f"{secrets.randbelow(900000) + 100000}")
+        # Generate ephemeral 6-digit challenge (never stored in SQLite/logs)
+        sent_real_sms = False
+        if test_fixed_otp:
+            otp_code = test_fixed_otp
+        else:
+            has_textbee = bool(os.getenv("TEXTBEE_API_KEY", "").strip()) or self.sms_sender is not None
+            otp_code = f"{secrets.randbelow(900000) + 100000}" if has_textbee else ("123456" if req.demo_mode else f"{secrets.randbelow(900000) + 100000}")
+            if self.sms_sender is not None:
+                self.sms_sender(
+                    f"+91{digits}",
+                    f"VaniNyaya: Your application confirmation OTP is {otp_code}. Valid for 5 minutes.",
+                )
+                sent_real_sms = True
+            elif os.getenv("TEXTBEE_API_KEY", "").strip():
+                sent_real_sms = self._send_via_textbee_if_configured(
+                    f"+91{digits}",
+                    f"VaniNyaya: Your application confirmation OTP is {otp_code}. Valid for 5 minutes.",
+                )
+
         self._challenges[req.draft_id] = _EphemeralOtpChallenge(
             otp_hash=self._hash_otp(otp_code),
             expires_at=time.time() + self.otp_ttl_seconds,
@@ -102,7 +145,7 @@ class PortalWorkflowService:
             portal_url=draft["portal_url"],
             prepared_payload=draft["prepared_payload"],
             otp_verified=False,
-            is_simulated_portal=True,
+            is_simulated_portal=not sent_real_sms,
         )
 
         return PortalWorkflowResponse(
@@ -110,16 +153,19 @@ class PortalWorkflowService:
             scheme_id=draft["scheme_id"],
             status="PORTAL_OTP_PENDING",
             otp_verified=False,
-            is_simulated_portal=True,
+            is_simulated_portal=not sent_real_sms,
             portal_url=draft["portal_url"],
             expires_in_seconds=self.otp_ttl_seconds,
-            sandbox_otp_hint="Demo OTP: 123456" if req.demo_mode else None,
+            sandbox_otp_hint=("Demo OTP: 123456" if (req.demo_mode and not sent_real_sms) else None),
             message_en=(
-                "Official portal OTP session initiated (sandbox/assisted mode). "
-                "Enter the OTP on the official portal or verify your portal session OTP."
+                "Real confirmation OTP sent to your mobile via TextBee SMS. Enter the 6-digit OTP to continue."
+                if sent_real_sms
+                else "Official portal OTP session initiated (sandbox/assisted mode). Enter the OTP on the official portal or verify your portal session OTP."
             ),
             message_hi=(
-                "सरकारी पोर्टल OTP प्रक्रिया शुरू हो गई है। कृपया OTP दर्ज करके पुष्टि करें।"
+                "आपके मोबाइल पर TextBee द्वारा असली OTP भेजा गया है। कृपया 6 अंकों का OTP दर्ज करें।"
+                if sent_real_sms
+                else "सरकारी पोर्टल OTP प्रक्रिया शुरू हो गई है। कृपया OTP दर्ज करके पुष्टि करें।"
             ),
             submitted_payload_summary=draft["prepared_payload"],
         )

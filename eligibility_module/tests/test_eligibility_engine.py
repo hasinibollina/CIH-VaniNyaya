@@ -33,6 +33,11 @@ from app.schemas.application_workflow import (
 )
 from app.storage.session_store import ApplicationSessionStore
 from backend.main import app as integrated_backend_app
+from backend.otp_service import (
+    PlatformOtpService,
+    TextBeeDeliveryError,
+    TextBeeNotConfiguredError,
+)
 
 SAMPLES_PATH = Path(__file__).resolve().parent / "sample_land_records.json"
 
@@ -442,6 +447,48 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
         schemes = self.backend_client.get("/eligibility/schemes")
         self.assertEqual(schemes.status_code, 200)
         self.assertEqual(schemes.json()["count"], 7)
+
+    def test_textbee_platform_otp_lifecycle_and_errors(self) -> None:
+        sent_messages: list[tuple[str, str]] = []
+
+        def fake_sender(phone: str, msg: str) -> dict:
+            sent_messages.append((phone, msg))
+            return {"success": True}
+
+        svc = PlatformOtpService(sms_sender=fake_sender, ttl_seconds=120, max_attempts=3)
+        res = svc.send_login_otp("9876543210", test_fixed_otp="739182")
+        self.assertTrue(res.success)
+        self.assertEqual(res.provider, "textbee")
+        self.assertEqual(sent_messages[0][0], "+919876543210")
+        self.assertIn("739182", sent_messages[0][1])
+
+        wrong = svc.verify_login_otp("9876543210", "000000")
+        self.assertFalse(wrong.success)
+
+        ok = svc.verify_login_otp("9876543210", "739182")
+        self.assertTrue(ok.success)
+
+        # Replay after verification must fail
+        replay = svc.verify_login_otp("9876543210", "739182")
+        self.assertFalse(replay.success)
+
+        # Expiry test
+        svc.send_login_otp("9876543210", test_fixed_otp="739182")
+        svc.expire_for_test("9876543210")
+        expired = svc.verify_login_otp("9876543210", "739182")
+        self.assertFalse(expired.success)
+
+        # Unconfigured and delivery failures
+        def unconfigured(_p: str, _m: str) -> None:
+            raise TextBeeNotConfiguredError("missing key")
+
+        def failed_gateway(_p: str, _m: str) -> None:
+            raise TextBeeDeliveryError("gateway error")
+
+        with self.assertRaises(TextBeeNotConfiguredError):
+            PlatformOtpService(sms_sender=unconfigured).send_login_otp("9876543210")
+        with self.assertRaises(TextBeeDeliveryError):
+            PlatformOtpService(sms_sender=failed_gateway).send_login_otp("9876543210")
 
 
 if __name__ == "__main__":
