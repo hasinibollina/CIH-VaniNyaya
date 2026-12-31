@@ -89,7 +89,7 @@ class PortalWorkflowService:
             raise ValueError("Invalid 10-digit mobile number for portal OTP.")
 
         # Generate ephemeral 6-digit sandbox challenge (never stored in SQLite/logs)
-        otp_code = test_fixed_otp or f"{secrets.randbelow(900000) + 100000}"
+        otp_code = test_fixed_otp or ("123456" if req.demo_mode else f"{secrets.randbelow(900000) + 100000}")
         self._challenges[req.draft_id] = _EphemeralOtpChallenge(
             otp_hash=self._hash_otp(otp_code),
             expires_at=time.time() + self.otp_ttl_seconds,
@@ -113,6 +113,7 @@ class PortalWorkflowService:
             is_simulated_portal=True,
             portal_url=draft["portal_url"],
             expires_in_seconds=self.otp_ttl_seconds,
+            sandbox_otp_hint="Demo OTP: 123456" if req.demo_mode else None,
             message_en=(
                 "Official portal OTP session initiated (sandbox/assisted mode). "
                 "Enter the OTP on the official portal or verify your portal session OTP."

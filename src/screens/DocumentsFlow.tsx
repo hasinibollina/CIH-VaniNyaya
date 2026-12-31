@@ -151,7 +151,12 @@ export function AddDocumentScreen({
 }: {
   lang: Lang
   docKey: DocKey
-  onFileReady: (meta: UploadedDocMeta, previewUrl: string, issueHint?: 'blurry' | 'glare' | null) => void
+  onFileReady: (
+    meta: UploadedDocMeta,
+    previewUrl: string,
+    issueHint?: 'blurry' | 'glare' | null,
+    file?: File,
+  ) => void
   onOcrJsonLoaded: (extraction: ExtractionResponsePayload) => void
   onUseSample: () => void
 }) {
@@ -186,6 +191,7 @@ export function AddDocumentScreen({
       },
       result.previewUrl,
       result.issueHint,
+      file,
     )
   }
 
@@ -721,6 +727,7 @@ export function ConfirmDetailsScreen({
 export function MissingInfoScreen({
   lang,
   speakingSpeed,
+  consentGiven,
   questions,
   voiceAnswers,
   onSubmitAnswer,
@@ -728,6 +735,7 @@ export function MissingInfoScreen({
 }: {
   lang: Lang
   speakingSpeed: SpeakingSpeed
+  consentGiven: boolean
   questions: ApiFollowUpQuestion[]
   voiceAnswers: Record<string, string>
   onSubmitAnswer: (field: string, value: string, source: 'voice' | 'button' | 'text') => void
@@ -746,6 +754,19 @@ export function MissingInfoScreen({
       stopEngineSpeech()
     }
   }, [])
+
+  const currentQuestion = questions[Math.min(qIdx, Math.max(questions.length - 1, 0))]
+
+  useEffect(() => {
+    if (consentGiven && currentQuestion) {
+      speakEnginePrompt(
+        currentQuestion.question_hi,
+        currentQuestion.question_en,
+        lang,
+        speakingSpeed,
+      )
+    }
+  }, [consentGiven, currentQuestion, lang, speakingSpeed])
 
   if (questions.length === 0) {
     return (

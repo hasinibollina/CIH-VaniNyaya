@@ -349,6 +349,12 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
             )
             self.assertEqual(unavail.status, "MANUAL_PORTAL_REQUIRED")
 
+            # Request OTP in website demo_mode returns hint without persisting OTP
+            demo_req = portal.trigger_portal_otp(
+                PortalOtpRequest(draft_id=prepared.draft_id, mobile_number="9876543210", demo_mode=True),
+            )
+            self.assertEqual(demo_req.sandbox_otp_hint, "Demo OTP: 123456")
+
             # Request OTP & test wrong OTP -> expired OTP -> valid OTP
             otp_req = portal.trigger_portal_otp(
                 PortalOtpRequest(draft_id=prepared.draft_id, mobile_number="9876543210"),

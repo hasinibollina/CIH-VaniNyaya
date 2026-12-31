@@ -81,6 +81,8 @@ export function CheckingScreen({
 export function EligibilityResultScreen({
   lang,
   result,
+  allResults,
+  onSelectScheme,
   onSpeak,
   onAnswerMissing,
   onVerifyDetails,
@@ -90,6 +92,8 @@ export function EligibilityResultScreen({
 }: {
   lang: Lang
   result: ApiSchemeResult
+  allResults?: ApiSchemeResult[]
+  onSelectScheme?: (schemeId: string) => void
   onSpeak: (text: string) => void
   onAnswerMissing: () => void
   onVerifyDetails: () => void
@@ -134,6 +138,7 @@ export function EligibilityResultScreen({
   } as const
 
   const badge = cfgMap[result.status]
+  const eligibleList = (allResults ?? []).filter((r) => r.status === 'ELIGIBLE')
 
   function handlePrimaryAction() {
     if (result.status === 'ELIGIBLE') setConfirmStart(true)
@@ -145,6 +150,33 @@ export function EligibilityResultScreen({
 
   return (
     <div className="space-y-4">
+      {eligibleList.length > 1 && onSelectScheme && (
+        <div className={`${CARD_CLASS} space-y-2 border-vn-green bg-vn-green-soft`}>
+          <p className="text-[16px] font-bold text-vn-green">
+            {t(
+              `आप ${eligibleList.length} योजनाओं के लिए पात्र हैं — चुनें:`,
+              `You are eligible for ${eligibleList.length} schemes — select one:`,
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {eligibleList.map((item) => (
+              <button
+                key={item.scheme_id}
+                type="button"
+                onClick={() => onSelectScheme(item.scheme_id)}
+                className={`min-h-[44px] rounded-[8px] border px-3 py-1.5 text-[15px] font-bold ${
+                  item.scheme_id === result.scheme_id
+                    ? 'border-vn-green bg-vn-green text-white'
+                    : 'border-vn-green bg-white text-vn-green'
+                }`}
+              >
+                {t(item.scheme_name_hi, item.scheme_name)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className={`rounded-[12px] border-2 p-5 ${badge.box}`}>
         <div className="flex items-start gap-3">
           <Icon name={badge.icon} size={32} />
@@ -506,6 +538,14 @@ export function PortalGateScreen({
 
         {workflow?.status === 'PORTAL_OTP_PENDING' && (
           <div className="space-y-2 pt-2">
+            {workflow.sandbox_otp_hint && (
+              <p className="rounded-[8px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
+                {t(
+                  `सैंडबॉक्स परीक्षण OTP: 123456`,
+                  workflow.sandbox_otp_hint,
+                )}
+              </p>
+            )}
             <input
               type="text"
               inputMode="numeric"

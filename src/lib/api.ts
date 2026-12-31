@@ -12,6 +12,21 @@ const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 ).replace(/\/$/, '')
 
+const OCR_API_URL = (import.meta.env.VITE_OCR_API_URL || '').trim()
+
+export async function extractDocumentViaOcrApi(
+  file: File,
+): Promise<ExtractionResponsePayload | null> {
+  if (!OCR_API_URL) return null
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(OCR_API_URL, { method: 'POST', body: form })
+  if (!res.ok) {
+    throw new Error(`OCR service returned HTTP ${res.status}`)
+  }
+  return (await res.json()) as ExtractionResponsePayload
+}
+
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
@@ -147,6 +162,7 @@ export async function requestGovernmentPortalOtp(
     body: JSON.stringify({
       draft_id: draftId,
       mobile_number: mobileNumber,
+      demo_mode: true,
       simulate_portal_unavailable: simulatePortalUnavailable,
     }),
   })

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createInitialDraft, SAMPLE_OCR_EXTRACTION, SCHEMES } from './data/mockData'
 import {
   evaluateAllSchemes,
-  evaluateSingleScheme,
+  extractDocumentViaOcrApi,
   fetchSchemeCatalog,
 } from './lib/api'
 import { clearDraft, loadDraft, saveDraft } from './lib/db'
@@ -127,6 +127,7 @@ export default function App() {
     clarityFailures: 0,
   })
   const [tempPreviewUrl, setTempPreviewUrl] = useState('')
+  const [tempFile, setTempFile] = useState<File | null>(null)
   const [tempIssueHint, setTempIssueHint] = useState<'blurry' | 'glare' | null>(null)
   const [clarityFailures, setClarityFailures] = useState(0)
 
@@ -664,9 +665,10 @@ export default function App() {
           <AddDocumentScreen
             lang={lang}
             docKey={draft.activeDocKey}
-            onFileReady={(meta, previewUrl, issueHint) => {
+            onFileReady={(meta, previewUrl, issueHint, rawFile) => {
               setTempDocMeta(meta)
               setTempPreviewUrl(previewUrl)
+              setTempFile(rawFile ?? null)
               setTempIssueHint(issueHint ?? null)
               if (issueHint) setClarityFailures((c) => c + 1)
               navigate('preview-doc')
@@ -701,16 +703,31 @@ export default function App() {
             issueHint={tempIssueHint}
             failures={clarityFailures}
             onSend={() => {
-              // Photo quality passed; use sample/empty OCR structure if live Tesseract API isn't mounted
-              const sampleRec =
-                draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]
-              const nextDraft: DraftState = {
-                ...draft,
-                ocrRecord: sampleRec,
-                uploadedDocs: { ...draft.uploadedDocs, [tempDocMeta.docKey]: true },
+              const resolveOcr = async () => {
+                let extractedRec = draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]
+                if (tempFile) {
+                  try {
+                    const liveOcr = await extractDocumentViaOcrApi(tempFile)
+                    if (liveOcr?.success && liveOcr.records.length > 0) {
+                      extractedRec = liveOcr.records[0]
+                    }
+                  } catch {
+                    // Fall back to sample OCR structure if Teammate 1's OCR endpoint is offline
+                  }
+                }
+                const nextDraft: DraftState = {
+                  ...draft,
+                  ocrRecord: extractedRec,
+                  ocrConfirmedFields: [],
+                  ocrFieldOverrides: {},
+                  conflictResolutions: [],
+                  uploadedDocs: { ...draft.uploadedDocs, [tempDocMeta.docKey]: true },
+                }
+                setDraft(nextDraft)
+                await runBatchEvaluation(nextDraft)
+                navigate('upload-doc')
               }
-              setDraft(nextDraft)
-              void runBatchEvaluation(nextDraft).then(() => navigate('upload-doc'))
+              void resolveOcr()
             }}
             onRetake={() => navigate('add-doc')}
             onChangeFile={() => navigate('add-doc')}
@@ -771,9 +788,13 @@ export default function App() {
             onConfirmAll={() => {
               void runBatchEvaluation().then((batch) => {
                 const sel = batch.results.find(
-                  (r) => r.scheme_id === draft.selectedSchemeId,
+                  (r) => r.scheme_id === draft.selectedSchemeId || r.ui_id === draft.selectedSchemeId,
                 )
-                if (sel && sel.follow_up_questions.length > 0) {
+                const questionsToAsk =
+                  batch.pending_follow_up_questions.length > 0
+                    ? batch.pending_follow_up_questions
+                    : sel?.follow_up_questions ?? []
+                if (questionsToAsk.length > 0) {
                   navigate('missing-info')
                 } else {
                   navigate('checking')
@@ -787,7 +808,12 @@ export default function App() {
           <MissingInfoScreen
             lang={lang}
             speakingSpeed={draft.speakingSpeed}
-            questions={activeFollowUps}
+            consentGiven={draft.consentGiven}
+            questions={
+              draft.batchEligibility?.pending_follow_up_questions.length
+                ? draft.batchEligibility.pending_follow_up_questions
+                : activeFollowUps
+            }
             voiceAnswers={draft.voiceAnswersByField}
             onSubmitAnswer={(fieldName, value, source) => {
               setDraft((d) => ({
@@ -814,6 +840,10 @@ export default function App() {
           <EligibilityResultScreen
             lang={lang}
             result={activeSchemeResult}
+            allResults={draft.batchEligibility?.results}
+            onSelectScheme={(schemeId) =>
+              setDraft((d) => ({ ...d, selectedSchemeId: schemeId }))
+            }
             onSpeak={(txt) => speakText(txt, lang, draft.speakingSpeed)}
             onAnswerMissing={() => navigate('missing-info')}
             onVerifyDetails={() =>
@@ -848,9 +878,28 @@ export default function App() {
             lang={lang}
             prepared={draft.preparedApplication}
             defaultMobile={draft.phone}
-            onCompleted={(portalStatus) =>
-              navigate('finished', { portalStatus })
-            }
+            onCompleted={(portalStatus) => {
+              const appNo = portalStatus.application_reference || 'PENDING-REF'
+              const others = draft.applications.filter(
+                (a) => a.schemeId !== draft.selectedSchemeId,
+              )
+              const submitted: ApplicationRecord = {
+                id: `app-${draft.selectedSchemeId}`,
+                schemeId: draft.selectedSchemeId,
+                date: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN'),
+                status: 'submitted',
+                stepLabelHi: 'आवेदन जमा किया',
+                stepLabelEn: 'Submitted',
+                applicationNumber: appNo,
+                resumeScreen: 'finished',
+                detailsSummaryHi: portalStatus.message_hi,
+                detailsSummaryEn: portalStatus.message_en,
+              }
+              navigate('finished', {
+                portalStatus,
+                applications: [submitted, ...others],
+              })
+            }}
             onRetryPrep={() => navigate('form-filling')}
             onHelp={() => navigate('help')}
           />

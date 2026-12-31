@@ -270,6 +270,7 @@ export interface ApiPortalWorkflowResponse {
   portal_url: string
   application_reference?: string | null
   expires_in_seconds?: number | null
+  sandbox_otp_hint?: string | null
   message_en: string
   message_hi: string
 }

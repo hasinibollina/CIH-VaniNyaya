@@ -59,6 +59,7 @@ class ApplicationPrepareResponse(BaseModel):
 class PortalOtpRequest(BaseModel):
     draft_id: str
     mobile_number: str
+    demo_mode: bool = False
     simulate_portal_unavailable: bool = False
 
 
@@ -86,6 +87,7 @@ class PortalWorkflowResponse(BaseModel):
     portal_url: str = ""
     application_reference: Optional[str] = None
     expires_in_seconds: Optional[int] = None
+    sandbox_otp_hint: Optional[str] = None
     message_en: str
     message_hi: str
     submitted_payload_summary: dict[str, Any] = Field(default_factory=dict)
