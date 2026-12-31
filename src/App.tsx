@@ -15,6 +15,7 @@ import {
   TaskStepStrip,
   TopBar,
 } from './components/Layout'
+import LockScreenCover from './components/LockScreenCover'
 import {
   ConsentScreen,
   IntroScreen,
@@ -117,6 +118,10 @@ export default function App() {
   const [schemeFilterIds, setSchemeFilterIds] = useState<string[]>([])
   const [checkingSchemeId, setCheckingSchemeId] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<string | null>(null)
+  const [coverUnlocked, setCoverUnlocked] = useState<boolean>(() => {
+    const hash = window.location.hash.replace('#', '')
+    return Boolean(hash && hash !== 'home')
+  })
 
   const [tempDocMeta, setTempDocMeta] = useState<UploadedDocMeta>({
     docKey: 'khasra',
@@ -467,8 +472,13 @@ export default function App() {
     draft.batchEligibility?.pending_follow_up_questions ??
     []
 
+  const showFullScreenCover = screen === 'home' && !coverUnlocked
+
   return (
     <div className="min-h-screen bg-vn-bg text-vn-text">
+      {showFullScreenCover && (
+        <LockScreenCover lang={lang} onUnlock={() => setCoverUnlocked(true)} />
+      )}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[12px] focus:bg-white focus:p-3 focus:font-bold focus:text-vn-green"
@@ -498,7 +508,7 @@ export default function App() {
 
       <main
         id="main-content"
-        className={`mx-auto ${screen === 'home' ? 'max-w-[1120px]' : 'max-w-[480px]'} p-5 ${showBottomBar ? 'pb-28' : 'pb-10'}`}
+        className={`mx-auto max-w-[480px] p-5 ${showBottomBar ? 'pb-28' : 'pb-10'}`}
       >
         {screen === 'language' && (
           <LanguageScreen

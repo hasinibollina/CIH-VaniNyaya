@@ -45,189 +45,126 @@ export function HomeScreen({
   const displayName = userName.trim() || t('किसान भाई/बहन', 'Friend')
 
   return (
-    <div className="space-y-8 pb-4">
-      <section
-        aria-label={t('वाणी-न्याय परिचय', 'VaniNyaya introduction')}
-        className="relative isolate flex min-h-[76vh] sm:min-h-[520px] flex-col justify-between overflow-hidden rounded-[20px] bg-[#123D27] px-6 py-8 text-white shadow-md sm:px-12 sm:py-12"
-      >
-        <img
-          src="/farmer.jpg"
-          alt=""
-          onError={(e) => {
-            e.currentTarget.hidden = true
-          }}
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[75%_18%]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(18,61,39,0.92)_0%,rgba(18,61,39,0.78)_55%,rgba(18,61,39,0.52)_100%)] md:bg-[linear-gradient(90deg,#123D27_0%,#123D27_40%,rgba(18,61,39,0.88)_58%,rgba(18,61,39,0.16)_100%)]"
-        />
-
-        <div className="max-w-[540px] space-y-5 pt-2 sm:pt-6">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[13px] font-bold tracking-wider uppercase text-white/95">
-            <Icon name="speaker" size={16} />
-            <span>
-              {t('आवाज़-प्रथम कल्याण सहायता', 'VOICE-FIRST WELFARE ASSISTANCE')}
-            </span>
-          </div>
-
-          <h2 className="text-[38px] font-extrabold leading-[1.06] tracking-tight text-white sm:text-[54px]">
-            {t('सरकारी योजनाएँ,', 'Government schemes,')}
-            <span className="block text-[#F2D28B]">
-              {t('अब आसान।', 'made simple.')}
-            </span>
+    <div className="space-y-5 pb-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[16px] text-vn-muted">{t('नमस्ते,', 'Hello,')}</p>
+          <h2 className="text-[28px] font-bold leading-tight text-vn-text">
+            {displayName}
           </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleLang}
+          className="min-h-[48px] shrink-0 rounded-[12px] border-2 border-vn-green bg-white px-4 py-2 text-[16px] font-bold text-vn-green"
+        >
+          {lang === 'hi' ? 'English' : 'हिंदी'}
+        </button>
+      </div>
 
-          <p className="max-w-[440px] text-[18px] leading-relaxed text-white/90 sm:text-[21px]">
-            {t(
-              'योजनाएँ खोजें, अपनी पात्रता जाँचें और अपनी भाषा में आवेदन की सहायता पाएँ।',
-              'Find schemes, check if you qualify, and get help applying — in your own language.',
-            )}
+      {unfinishedApp && (
+        <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4">
+          <p className="text-[16px] font-bold text-vn-text">
+            {t('आपका अधूरा काम यहाँ है।', 'Your unfinished work is here.')}
           </p>
-        </div>
-
-        <div className="pt-8">
-          <button
-            type="button"
-            onClick={() => {
-              document
-                .getElementById('vn-dashboard')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 py-2 text-[14px] font-bold text-white/95 backdrop-blur-xs hover:bg-black/35"
-          >
-            <span>↓</span>
-            <span>
-              {t(
-                'डैशबोर्ड और वर्कफ़्लो खोलने के लिए नीचे स्क्रॉल करें',
-                'Scroll down to open your dashboard',
-              )}
-            </span>
-          </button>
-        </div>
-      </section>
-
-      <section id="vn-dashboard" className="mx-auto max-w-[540px] space-y-5 scroll-mt-20">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[16px] text-vn-muted">{t('नमस्ते,', 'Hello,')}</p>
-            <h2 className="text-[28px] font-bold leading-tight text-vn-text">
-              {displayName}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onToggleLang}
-            className="min-h-[48px] shrink-0 rounded-[12px] border-2 border-vn-green bg-white px-4 py-2 text-[16px] font-bold text-vn-green"
-          >
-            {lang === 'hi' ? 'English' : 'हिंदी'}
-          </button>
-        </div>
-
-        {unfinishedApp && (
-          <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4">
-            <p className="text-[16px] font-bold text-vn-text">
-              {t('आपका अधूरा काम यहाँ है।', 'Your unfinished work is here.')}
-            </p>
-            <p className="mt-1 text-[20px] font-bold text-vn-text">
-              {t(
-                SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameHi ?? unfinishedApp.schemeId,
-                SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameEn ?? unfinishedApp.schemeId,
-              )}
-            </p>
-            <p className="mt-1 text-[16px] text-vn-muted">
-              {t(unfinishedApp.stepLabelHi, unfinishedApp.stepLabelEn)}
-            </p>
-            <button
-              type="button"
-              onClick={() => onResumeApp(unfinishedApp)}
-              className={`${BTN_PRIMARY} mt-3`}
-            >
-              {t('आगे बढ़ें', 'Continue')}
-            </button>
-          </div>
-        )}
-
-        <div className={`${CARD_CLASS} flex flex-col items-center py-6 text-center`}>
-          <button
-            type="button"
-            onClick={onStartVoice}
-            aria-label={t('बोलकर पूछें', 'Ask by speaking')}
-            className="grid size-[112px] place-items-center rounded-full bg-vn-marigold text-vn-text border-4 border-vn-text"
-          >
-            <Icon name="mic" size={44} />
-          </button>
-          <p className="mt-4 text-[24px] font-bold text-vn-text">
-            {t('बोलकर पूछें', 'Ask by speaking')}
+          <p className="mt-1 text-[20px] font-bold text-vn-text">
+            {t(
+              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameHi ?? unfinishedApp.schemeId,
+              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameEn ?? unfinishedApp.schemeId,
+            )}
           </p>
           <p className="mt-1 text-[16px] text-vn-muted">
-            {t(
-              'जैसे: "मुझे खेती के लिए मदद चाहिए"',
-              'Example: "I need help for farming"',
-            )}
+            {t(unfinishedApp.stepLabelHi, unfinishedApp.stepLabelEn)}
           </p>
-          {(onBrowseSchemes || onCheckDocuments) && (
-            <div className="mt-4 grid w-full gap-2 sm:grid-cols-2">
-              {onBrowseSchemes && (
-                <button type="button" onClick={onBrowseSchemes} className={BTN_SECONDARY}>
-                  <Icon name="search" size={20} />
-                  <span>{t('योजनाएँ देखें', 'Browse schemes')}</span>
-                </button>
-              )}
-              {onCheckDocuments && (
-                <button type="button" onClick={onCheckDocuments} className={BTN_SECONDARY}>
-                  <Icon name="doc" size={20} />
-                  <span>{t('कागज़ जाँचें', 'Check documents')}</span>
-                </button>
-              )}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => onResumeApp(unfinishedApp)}
+            className={`${BTN_PRIMARY} mt-3`}
+          >
+            {t('आगे बढ़ें', 'Continue')}
+          </button>
         </div>
+      )}
 
-        <div className="space-y-3">
-          {[
-            {
-              key: 'farming' as const,
-              icon: 'leaf',
-              hi: 'खेती',
-              en: 'Farming',
-              descHi: 'किसान सम्मान, फसल बीमा, ई-उपार्जन योजनाएँ',
-              descEn: 'Farmer income, crop insurance, and MSP schemes',
-            },
-            {
-              key: 'business' as const,
-              icon: 'brief',
-              hi: 'छोटा कारोबार',
-              en: 'Small business',
-              descHi: 'दुकान, कारीगरी, काम-धंधे के लिए ऋण',
-              descEn: 'Loans for shop, craft, or micro-business',
-            },
-            {
-              key: 'help' as const,
-              icon: 'help',
-              hi: 'मदद',
-              en: 'Help',
-              descHi: 'नज़दीकी CSC केंद्र और सहायता',
-              descEn: 'Nearby CSC centre and support',
-            },
-          ].map((tile) => (
-            <button
-              key={tile.key}
-              type="button"
-              onClick={() => onOpenCategory(tile.key)}
-              className="flex min-h-[72px] w-full items-center gap-4 rounded-[12px] border-2 border-vn-border bg-white p-4 text-left"
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-vn-green-soft text-vn-green">
-                <Icon name={tile.icon} size={28} />
-              </span>
-              <div>
-                <p className="text-[22px] font-bold text-vn-text">{t(tile.hi, tile.en)}</p>
-                <p className="text-[16px] text-vn-muted">{t(tile.descHi, tile.descEn)}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
+      <div className={`${CARD_CLASS} flex flex-col items-center py-6 text-center`}>
+        <button
+          type="button"
+          onClick={onStartVoice}
+          aria-label={t('बोलकर पूछें', 'Ask by speaking')}
+          className="grid size-[112px] place-items-center rounded-full bg-vn-marigold text-vn-text border-4 border-vn-text"
+        >
+          <Icon name="mic" size={44} />
+        </button>
+        <p className="mt-4 text-[24px] font-bold text-vn-text">
+          {t('बोलकर पूछें', 'Ask by speaking')}
+        </p>
+        <p className="mt-1 text-[16px] text-vn-muted">
+          {t(
+            'जैसे: "मुझे खेती के लिए मदद चाहिए"',
+            'Example: "I need help for farming"',
+          )}
+        </p>
+        {(onBrowseSchemes || onCheckDocuments) && (
+          <div className="mt-4 grid w-full gap-2 sm:grid-cols-2">
+            {onBrowseSchemes && (
+              <button type="button" onClick={onBrowseSchemes} className={BTN_SECONDARY}>
+                <Icon name="search" size={20} />
+                <span>{t('योजनाएँ देखें', 'Browse schemes')}</span>
+              </button>
+            )}
+            {onCheckDocuments && (
+              <button type="button" onClick={onCheckDocuments} className={BTN_SECONDARY}>
+                <Icon name="doc" size={20} />
+                <span>{t('कागज़ जाँचें', 'Check documents')}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        {[
+          {
+            key: 'farming' as const,
+            icon: 'leaf',
+            hi: 'खेती',
+            en: 'Farming',
+            descHi: 'किसान सम्मान, फसल बीमा, ई-उपार्जन योजनाएँ',
+            descEn: 'Farmer income, crop insurance, and MSP schemes',
+          },
+          {
+            key: 'business' as const,
+            icon: 'brief',
+            hi: 'छोटा कारोबार',
+            en: 'Small business',
+            descHi: 'दुकान, कारीगरी, काम-धंधे के लिए ऋण',
+            descEn: 'Loans for shop, craft, or micro-business',
+          },
+          {
+            key: 'help' as const,
+            icon: 'help',
+            hi: 'मदद',
+            en: 'Help',
+            descHi: 'नज़दीकी CSC केंद्र और सहायता',
+            descEn: 'Nearby CSC centre and support',
+          },
+        ].map((tile) => (
+          <button
+            key={tile.key}
+            type="button"
+            onClick={() => onOpenCategory(tile.key)}
+            className="flex min-h-[72px] w-full items-center gap-4 rounded-[12px] border-2 border-vn-border bg-white p-4 text-left"
+          >
+            <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-vn-green-soft text-vn-green">
+              <Icon name={tile.icon} size={28} />
+            </span>
+            <div>
+              <p className="text-[22px] font-bold text-vn-text">{t(tile.hi, tile.en)}</p>
+              <p className="text-[16px] text-vn-muted">{t(tile.descHi, tile.descEn)}</p>
+            </div>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
