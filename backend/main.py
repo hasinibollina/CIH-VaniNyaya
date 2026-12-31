@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -19,6 +19,10 @@ from eligibility_module.app.api.routes import (  # noqa: E402
     app_router as application_router,
     router as eligibility_router,
 )
+from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
+    ExtractionResponseInput,
+)
+from ocr_service import extract_land_record_from_bytes  # noqa: E402
 from otp_service import (  # noqa: E402
     OtpActionResponse,
     PlatformOtpService,
@@ -57,6 +61,25 @@ app.include_router(application_router)
 def health() -> dict[str, str]:
     """Public health check endpoint."""
     return {"status": "ok"}
+
+
+@app.post("/ocr/extract", response_model=ExtractionResponseInput)
+async def extract_uploaded_land_record(
+    file: UploadFile = File(...),
+) -> ExtractionResponseInput:
+    """
+    Extract MP Khasra / B-1 fields in RAM from an uploaded image or PDF using
+    PyMuPDF + OpenCV + Hindi/English Tesseract OCR, returning ExtractionResponse JSON.
+    """
+    content = await file.read()
+    try:
+        return extract_land_record_from_bytes(
+            file_bytes=content,
+            filename=file.filename or "uploaded_document",
+            content_type=file.content_type,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"OCR processing failed: {exc}") from exc
 
 
 @app.get("/api/me", response_model=AuthenticatedUser)

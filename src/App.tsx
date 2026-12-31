@@ -155,9 +155,13 @@ export default function App() {
     void loadCatalog()
     void loadDraft().then((saved) => {
       if (!active) return
-      if (saved) {
-        setDraft((prev) => ({ ...prev, ...saved }))
-      }
+      const hashScreen = window.location.hash.replace('#', '') as ScreenId
+      const validHash = Boolean(hashScreen && hashScreen in BACK_MAP) || hashScreen === 'home'
+      setDraft((prev) => ({
+        ...prev,
+        ...(saved ?? {}),
+        ...(validHash ? { currentScreen: hashScreen } : {}),
+      }))
       setHydrated(true)
     })
     void supabase.auth.getSession().then(({ data }) => {

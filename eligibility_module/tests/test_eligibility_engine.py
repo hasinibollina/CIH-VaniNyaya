@@ -490,6 +490,56 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
         with self.assertRaises(TextBeeDeliveryError):
             PlatformOtpService(sms_sender=failed_gateway).send_login_otp("9876543210")
 
+    def test_real_ocr_extract_endpoint_with_generated_khasra_image(self) -> None:
+        import io
+        from PIL import Image, ImageDraw, ImageFont
+
+        img = Image.new("RGB", (1000, 480), color="white")
+        draw = ImageDraw.Draw(img)
+        try:
+            font = ImageFont.load_default(size=24)
+        except TypeError:
+            font = ImageFont.load_default()
+        lines = [
+            "Khasra (P-II) Madhya Pradesh",
+            "District: Indore",
+            "Village: Paliya",
+            "Landholder Name: Ramlal Patel",
+            "Khasra No: 45/2",
+            "Area: 1.50 hectare",
+            "Land Type: Agricultural",
+            "Crop: Wheat",
+        ]
+        y = 30
+        for line in lines:
+            draw.text((30, y), line, fill="black", font=font)
+            y += 50
+
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        buf.seek(0)
+
+        ocr_resp = self.backend_client.post(
+            "/ocr/extract",
+            files={"file": ("khasra_test.png", buf.getvalue(), "image/png")},
+        )
+        self.assertEqual(ocr_resp.status_code, 200, ocr_resp.text)
+        ext = ocr_resp.json()
+        self.assertTrue(ext["success"], ext)
+        self.assertEqual(ext["records"][0]["khasra_number"], "45/2")
+        self.assertEqual(ext["records"][0]["total_area"], "1.50")
+
+        elig_resp = self.backend_client.post(
+            "/eligibility/check-from-ocr",
+            json={
+                "extraction": ext,
+                "confirmed_fields": ["district", "khasra_number", "total_area", "land_type", "crop_details"],
+                "voice_responses": eligible_farmer_voice().model_dump(),
+            },
+        )
+        self.assertEqual(elig_resp.status_code, 200)
+        self.assertIn("PM_KISAN", elig_resp.json()["eligible_schemes"])
+
 
 if __name__ == "__main__":
     unittest.main()
