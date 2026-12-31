@@ -31,9 +31,16 @@ from otp_service import (  # noqa: E402
     TextBeeNotConfiguredError,
     VerifyOtpRequest,
 )
+from profile_service import (  # noqa: E402
+    FarmerProfileService,
+    FarmerProfileUpsert,
+    ProfileListResponse,
+    ProfileSaveResponse,
+)
 
 app = FastAPI(title="VaniNyaya Integrated Backend", version="0.2.0")
 otp_service = PlatformOtpService()
+profile_service = FarmerProfileService()
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:8443")
 extra_origins = [
@@ -86,6 +93,18 @@ async def extract_uploaded_land_record(
 def read_me(current_user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
     """Return the authenticated citizen profile verified from Supabase JWT."""
     return current_user
+
+
+@app.get("/profiles", response_model=ProfileListResponse)
+def list_registered_profiles() -> ProfileListResponse:
+    """Return all citizen/farmer profiles saved in Supabase and local store."""
+    return profile_service.list_profiles()
+
+
+@app.post("/profiles", response_model=ProfileSaveResponse)
+def save_registered_profile(payload: FarmerProfileUpsert) -> ProfileSaveResponse:
+    """Register or update a citizen/farmer profile in Supabase and local store."""
+    return profile_service.upsert_profile(payload)
 
 
 @app.post("/auth/otp/send", response_model=OtpActionResponse)

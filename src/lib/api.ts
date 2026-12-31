@@ -2,10 +2,13 @@ import type {
   ApiApplicationPrepareResponse,
   ApiEligibilityBatchResponse,
   ApiPortalWorkflowResponse,
+  ApiProfileListResponse,
+  ApiProfileSaveResponse,
   ApiSchemeCatalogItem,
   ApiSchemeResult,
   DraftState,
   ExtractionResponsePayload,
+  RegisteredProfile,
 } from '../types'
 
 const API_BASE = (
@@ -247,5 +250,20 @@ export async function submitGovernmentApplication(params: {
       submission_channel: params.submissionChannel,
       manual_portal_reference: params.manualPortalReference || null,
     }),
+  })
+}
+
+export async function fetchRegisteredProfiles(): Promise<ApiProfileListResponse> {
+  return apiJson<ApiProfileListResponse>('/profiles')
+}
+
+export async function saveRegisteredProfile(
+  profile: Omit<RegisteredProfile, 'id' | 'updated_at' | 'synced_to_supabase'> & {
+    id?: string | null
+  },
+): Promise<ApiProfileSaveResponse> {
+  return apiJson<ApiProfileSaveResponse>('/profiles', {
+    method: 'POST',
+    body: JSON.stringify(profile),
   })
 }

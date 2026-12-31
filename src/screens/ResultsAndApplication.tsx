@@ -21,6 +21,7 @@ import type {
   ApiSchemeResult,
   DraftState,
   Lang,
+  RegisteredProfile,
 } from '../types'
 
 export function CheckingScreen({
@@ -676,6 +677,10 @@ export function FinishedScreen({
   schemeNameHi,
   schemeNameEn,
   portalStatus,
+  profiles = [],
+  activeProfileId = null,
+  onSwitchProfile,
+  onNewFarmer,
   onSave,
   onHome,
 }: {
@@ -683,6 +688,10 @@ export function FinishedScreen({
   schemeNameHi: string
   schemeNameEn: string
   portalStatus: ApiPortalWorkflowResponse
+  profiles?: RegisteredProfile[]
+  activeProfileId?: string | null
+  onSwitchProfile?: (profile: RegisteredProfile) => void
+  onNewFarmer?: () => void
   onSave: (appNo: string) => void
   onHome: () => void
 }) {
@@ -690,6 +699,7 @@ export function FinishedScreen({
   const [saved, setSaved] = useState(false)
   const appNo = portalStatus.application_reference || 'PENDING-REF'
   const today = new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN')
+  const otherProfiles = profiles.filter((p) => p.id !== activeProfileId)
 
   return (
     <div className="space-y-5">
@@ -716,6 +726,39 @@ export function FinishedScreen({
           {t(portalStatus.message_hi, portalStatus.message_en)}
         </p>
       </div>
+
+      {(onNewFarmer || otherProfiles.length > 0) && (
+        <div className={`${CARD_CLASS} space-y-3`}>
+          <h3 className="text-[20px] font-bold text-vn-text">
+            {t('इस किसान का काम पूरा हुआ — अगला किसान चुनें', 'Done with this farmer — switch profile')}
+          </h3>
+          <p className="text-[15px] text-vn-muted">
+            {t(
+              'नया किसान पंजीकृत करें या किसी अन्य सहेजे गए किसान की प्रोफ़ाइल खोलें।',
+              'Start a fresh application for another farmer or switch to an existing profile saved in Supabase.',
+            )}
+          </p>
+          {onNewFarmer && (
+            <button type="button" onClick={onNewFarmer} className={BTN_SECONDARY}>
+              {t('+ अगले किसान के लिए नई प्रोफ़ाइल शुरू करें', '+ Help next farmer (New profile)')}
+            </button>
+          )}
+          {otherProfiles.length > 0 && onSwitchProfile && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {otherProfiles.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => onSwitchProfile(p)}
+                  className="min-h-[44px] rounded-[10px] border-2 border-vn-border bg-vn-bg px-3 py-1.5 text-[15px] font-bold text-vn-text"
+                >
+                  {p.full_name} {p.village || p.district ? `· ${p.village || p.district}` : ''}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {saved && (
         <p
