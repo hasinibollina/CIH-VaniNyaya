@@ -459,6 +459,7 @@ export function createInitialDraft(): DraftState {
     lang: 'hi',
     hasSeenIntro: false,
     phone: '',
+    email: '',
     isSignedIn: false,
     consentGiven: false,
     currentScreen: 'language',

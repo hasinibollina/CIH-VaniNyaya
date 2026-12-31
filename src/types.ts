@@ -316,6 +316,7 @@ export interface DraftState {
   lang: Lang
   hasSeenIntro: boolean
   phone: string
+  email: string
   isSignedIn: boolean
   consentGiven: boolean
   currentScreen: ScreenId

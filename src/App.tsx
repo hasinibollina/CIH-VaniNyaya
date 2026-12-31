@@ -510,10 +510,15 @@ export default function App() {
           <MobileScreen
             lang={lang}
             initialPhone={draft.phone}
+            initialEmail={draft.email}
             isOffline={isOffline}
-            onSendOtp={(phone, provider) => {
+            onSendOtp={(target, provider) => {
               setOtpProvider(provider)
-              navigate('otp', { phone })
+              if (provider === 'email') {
+                navigate('otp', { email: target })
+              } else {
+                navigate('otp', { phone: target })
+              }
             }}
           />
         )}
@@ -522,6 +527,7 @@ export default function App() {
           <OtpScreen
             lang={lang}
             phone={draft.phone}
+            email={draft.email}
             provider={otpProvider}
             isOffline={isOffline}
             onChangeNumber={() => navigate('mobile')}

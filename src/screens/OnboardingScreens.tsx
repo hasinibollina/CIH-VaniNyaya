@@ -178,32 +178,43 @@ export function IntroScreen({
   )
 }
 
-export type OtpProviderMode = 'textbee' | 'supabase' | 'demo'
+export type OtpProviderMode = 'textbee' | 'supabase' | 'email' | 'demo'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function MobileScreen({
   lang,
   initialPhone,
+  initialEmail,
   isOffline,
   onSendOtp,
 }: {
   lang: Lang
   initialPhone: string
+  initialEmail?: string
   isOffline: boolean
-  onSendOtp: (phone: string, provider: OtpProviderMode) => void
+  onSendOtp: (target: string, provider: OtpProviderMode) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
+  const [channel, setChannel] = useState<'email' | 'phone'>('email')
   const [phone, setPhone] = useState(initialPhone)
+  const [email, setEmail] = useState(initialEmail ?? '')
   const [errorMsg, setErrorMsg] = useState('')
   const [serviceErr, setServiceErr] = useState<ErrorCode | null>(null)
   const [busy, setBusy] = useState(false)
 
   const digits = phone.replace(/\D/g, '').slice(0, 10)
-  const isValid = digits.length === 10
+  const cleanEmail = email.trim().toLowerCase()
+  const isValid = channel === 'phone' ? digits.length === 10 : EMAIL_RE.test(cleanEmail)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!isValid) {
-      setErrorMsg(t('पूरा 10 अंकों का नंबर डालें', 'Enter a complete 10-digit number'))
+      setErrorMsg(
+        channel === 'phone'
+          ? t('पूरा 10 अंकों का नंबर डालें', 'Enter a complete 10-digit number')
+          : t('सही ईमेल पता डालें', 'Enter a valid email address'),
+      )
       return
     }
     if (isOffline) {
@@ -214,6 +225,20 @@ export function MobileScreen({
     setServiceErr(null)
     setBusy(true)
     try {
+      if (channel === 'email') {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: cleanEmail,
+          options: { shouldCreateUser: true },
+        })
+        if (error) {
+          setErrorMsg(error.message)
+          setServiceErr('service_unavailable')
+        } else {
+          onSendOtp(cleanEmail, 'email')
+        }
+        return
+      }
+
       // 1. Prefer real TextBee SMS gateway when configured on backend
       const textbeeRes = await sendPlatformLoginOtp(digits)
       if (textbeeRes.ok) {
@@ -244,46 +269,108 @@ export function MobileScreen({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className={CARD_CLASS}>
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setChannel('email')
+              setErrorMsg('')
+              setServiceErr(null)
+            }}
+            className={`min-h-[48px] rounded-[12px] border-2 px-3 py-2 text-[16px] font-bold ${
+              channel === 'email'
+                ? 'border-vn-green bg-vn-green text-white'
+                : 'border-vn-border bg-vn-bg text-vn-text'
+            }`}
+          >
+            {t('ईमेल OTP (असली)', 'Real Email OTP')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setChannel('phone')
+              setErrorMsg('')
+              setServiceErr(null)
+            }}
+            className={`min-h-[48px] rounded-[12px] border-2 px-3 py-2 text-[16px] font-bold ${
+              channel === 'phone'
+                ? 'border-vn-green bg-vn-green text-white'
+                : 'border-vn-border bg-vn-bg text-vn-text'
+            }`}
+          >
+            {t('मोबाइल नंबर', 'Mobile Number')}
+          </button>
+        </div>
+
         <h2 className="text-[28px] font-bold text-vn-text">
-          {t('अपना मोबाइल नंबर डालें', 'Enter your mobile number')}
+          {channel === 'email'
+            ? t('अपना ईमेल पता डालें', 'Enter your email address')
+            : t('अपना मोबाइल नंबर डालें', 'Enter your mobile number')}
         </h2>
         <p className="mt-2 text-[18px] text-vn-muted">
-          {t(
-            'जाँच के लिए आपके नंबर पर 6 अंकों का कोड आएगा।',
-            'We will send a 6-digit code to your number.',
-          )}
+          {channel === 'email'
+            ? t(
+                'जाँच के लिए आपके ईमेल पर असली OTP कोड भेजा जाएगा।',
+                'We will send a real 6-digit OTP code to your email inbox.',
+              )
+            : t(
+                'जाँच के लिए आपके नंबर पर 6 अंकों का कोड आएगा।',
+                'We will send a 6-digit code to your number.',
+              )}
         </p>
 
-        <div className="mt-5">
-          <label htmlFor="mobile-input" className="block text-[18px] font-bold text-vn-text">
-            {t('10 अंकों का मोबाइल नंबर', '10-digit mobile number')}
-          </label>
-          <div className="mt-2 flex items-stretch gap-2">
-            <span className="flex min-h-[56px] items-center rounded-[12px] border-2 border-vn-border bg-vn-bg px-4 text-[20px] font-bold text-vn-text">
-              +91
-            </span>
+        {channel === 'email' ? (
+          <div className="mt-5">
+            <label htmlFor="email-otp-input" className="block text-[18px] font-bold text-vn-text">
+              {t('ईमेल पता', 'Email address')}
+            </label>
             <input
-              id="mobile-input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              maxLength={10}
-              value={digits}
+              id="email-otp-input"
+              type="email"
+              autoComplete="email"
+              value={email}
               onChange={(e) => {
-                setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                setEmail(e.target.value)
                 setErrorMsg('')
                 setServiceErr(null)
               }}
-              placeholder="9876543210"
-              className={`${INPUT_CLASS} flex-1 tracking-wider`}
+              placeholder="name@example.com"
+              className={`${INPUT_CLASS} mt-2`}
             />
           </div>
-          {errorMsg && (
-            <p role="alert" className="mt-3 text-[18px] font-bold text-vn-red">
-              {errorMsg}
-            </p>
-          )}
-        </div>
+        ) : (
+          <div className="mt-5">
+            <label htmlFor="mobile-input" className="block text-[18px] font-bold text-vn-text">
+              {t('10 अंकों का मोबाइल नंबर', '10-digit mobile number')}
+            </label>
+            <div className="mt-2 flex items-stretch gap-2">
+              <span className="flex min-h-[56px] items-center rounded-[12px] border-2 border-vn-border bg-vn-bg px-4 text-[20px] font-bold text-vn-text">
+                +91
+              </span>
+              <input
+                id="mobile-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={10}
+                value={digits}
+                onChange={(e) => {
+                  setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  setErrorMsg('')
+                  setServiceErr(null)
+                }}
+                placeholder="9876543210"
+                className={`${INPUT_CLASS} flex-1 tracking-wider`}
+              />
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <p role="alert" className="mt-3 text-[18px] font-bold text-vn-red">
+            {errorMsg}
+          </p>
+        )}
       </div>
 
       {serviceErr && (
@@ -292,7 +379,7 @@ export function MobileScreen({
           lang={lang}
           onRetry={() => setServiceErr(null)}
           secondaryLabel={t('नमूना OTP से आगे बढ़ें', 'Continue with demo OTP')}
-          onSecondary={() => onSendOtp(digits, 'demo')}
+          onSecondary={() => onSendOtp(digits || '9876543210', 'demo')}
         />
       )}
 
@@ -312,6 +399,7 @@ export function MobileScreen({
 export function OtpScreen({
   lang,
   phone,
+  email,
   provider,
   isOffline,
   onChangeNumber,
@@ -319,6 +407,7 @@ export function OtpScreen({
 }: {
   lang: Lang
   phone: string
+  email?: string
   provider: OtpProviderMode
   isOffline: boolean
   onChangeNumber: () => void
@@ -396,6 +485,17 @@ export function OtpScreen({
         } else {
           onVerified()
         }
+      } else if (provider === 'email') {
+        const { error } = await supabase.auth.verifyOtp({
+          email: (email ?? '').trim().toLowerCase(),
+          token: otp,
+          type: 'email',
+        })
+        if (error) {
+          setErrorCode('otp_invalid')
+        } else {
+          onVerified()
+        }
       } else {
         const { error } = await supabase.auth.verifyOtp({
           phone: `+91${phone}`,
@@ -426,6 +526,15 @@ export function OtpScreen({
       } catch {
         // Handled cleanly
       }
+    } else if (provider === 'email' && !isOffline && email) {
+      try {
+        await supabase.auth.signInWithOtp({
+          email: email.trim().toLowerCase(),
+          options: { shouldCreateUser: true },
+        })
+      } catch {
+        // Handled cleanly
+      }
     } else if (provider === 'supabase' && !isOffline) {
       try {
         await supabase.auth.signInWithOtp({ phone: `+91${phone}` })
@@ -442,15 +551,28 @@ export function OtpScreen({
           {t('OTP डालें', 'Enter OTP')}
         </h2>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[18px] font-bold text-vn-text">+91 {phone}</p>
+          <p className="text-[18px] font-bold text-vn-text break-all">
+            {provider === 'email' ? email : `+91 ${phone}`}
+          </p>
           <button
             type="button"
             onClick={onChangeNumber}
             className="min-h-[48px] px-2 text-[18px] font-bold text-vn-green underline"
           >
-            {t('नंबर बदलें', 'Change number')}
+            {provider === 'email'
+              ? t('ईमेल बदलें', 'Change email')
+              : t('नंबर बदलें', 'Change number')}
           </button>
         </div>
+
+        {provider === 'email' && (
+          <p className="mt-3 rounded-[12px] bg-vn-green-soft p-3 text-[16px] font-bold text-vn-green">
+            {t(
+              'अपने ईमेल इनबॉक्स (या स्पैम) में आया 6 अंकों का कोड डालें।',
+              'Enter the 6-digit OTP code sent to your email inbox (check spam if needed).',
+            )}
+          </p>
+        )}
 
         {provider === 'demo' && (
           <p className="mt-3 rounded-[12px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
