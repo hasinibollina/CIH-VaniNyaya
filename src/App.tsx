@@ -157,10 +157,16 @@ export default function App() {
       if (!active) return
       const hashScreen = window.location.hash.replace('#', '') as ScreenId
       const validHash = Boolean(hashScreen && hashScreen in BACK_MAP) || hashScreen === 'home'
+      const loginScreens = new Set<ScreenId>(['language', 'intro', 'mobile', 'otp', 'consent'])
+      const sanitizedSaved =
+        saved && loginScreens.has(saved.currentScreen)
+          ? { ...saved, currentScreen: 'home' as ScreenId, consentGiven: true }
+          : saved
       setDraft((prev) => ({
         ...prev,
-        ...(saved ?? {}),
+        ...(sanitizedSaved ?? {}),
         ...(validHash ? { currentScreen: hashScreen } : {}),
+        consentGiven: true,
       }))
       setHydrated(true)
     })
@@ -492,7 +498,7 @@ export default function App() {
 
       <main
         id="main-content"
-        className={`mx-auto max-w-[480px] p-5 ${showBottomBar ? 'pb-28' : 'pb-10'}`}
+        className={`mx-auto ${screen === 'home' ? 'max-w-[1120px]' : 'max-w-[480px]'} p-5 ${showBottomBar ? 'pb-28' : 'pb-10'}`}
       >
         {screen === 'language' && (
           <LanguageScreen
@@ -1011,8 +1017,8 @@ export default function App() {
               setDraft((d) => ({ ...d, speakingSpeed }))
             }
             onChangeTextSize={(textSize) => setDraft((d) => ({ ...d, textSize }))}
-            onDeleteData={() => void handleClearAllAndReset('language')}
-            onSignOut={() => void handleClearAllAndReset('mobile')}
+            onDeleteData={() => void handleClearAllAndReset('home')}
+            onSignOut={() => void handleClearAllAndReset('home')}
           />
         )}
 

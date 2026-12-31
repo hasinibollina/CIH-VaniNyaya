@@ -456,13 +456,13 @@ export const SAMPLE_OCR_EXTRACTION: ExtractionResponsePayload = {
 
 export function createInitialDraft(): DraftState {
   return {
-    lang: 'hi',
-    hasSeenIntro: false,
+    lang: 'en',
+    hasSeenIntro: true,
     phone: '',
     email: '',
     isSignedIn: false,
-    consentGiven: false,
-    currentScreen: 'language',
+    consentGiven: true,
+    currentScreen: 'home',
     helpReturnScreen: 'home',
     regStep: 1,
     farmer: {
