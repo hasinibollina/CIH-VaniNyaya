@@ -1233,12 +1233,6 @@ export default function App() {
           <p className="font-bold">
             {t('वाणी-न्याय – नागरिक कल्याण सहायक', 'VaniNyaya – Citizen welfare assistant')}
           </p>
-          <p>
-            {t(
-              'प्रोटोटाइप – यह आधिकारिक सरकारी पोर्टल नहीं है।',
-              'Prototype – Not an official government portal.',
-            )}
-          </p>
         </footer>
       </main>
 
