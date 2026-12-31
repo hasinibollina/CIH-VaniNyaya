@@ -1,0 +1,130 @@
+{
+  "scheme_id": "PM_MUDRA",
+  "ui_id": "pmmy",
+  "scheme_name": "Pradhan Mantri MUDRA Yojana (PMMY)",
+  "scheme_name_hi": "प्रधानमंत्री मुद्रा योजना",
+  "category": "business",
+  "jurisdiction": "Central",
+  "description_en": "Collateral-free micro-enterprise loans under Shishu, Kishore, and Tarun categories for small shops, trades, services, and allied farm businesses.",
+  "description_hi": "छोटी दुकान, कारीगरी, सेवा या कृषि-सहायक काम-धंधे के लिए शिशु, किशोर और तरुण श्रेणी में बिना गारंटी ऋण।",
+  "benefit": "Collateral-free business loan up to ₹10 lakh (Shishu / Kishore / Tarun)",
+  "benefit_hi": "छोटे काम-धंधे के लिए बिना गारंटी ऋण सहायता",
+  "applicant_criteria_en": "Small shopkeepers, artisans, micro-entrepreneurs, or rural allied-activity owners with no overdue bank loan default.",
+  "applicant_criteria_hi": "दुकान, कारीगरी, पशुपालन या छोटा कारोबार करने वाले आवेदक जिनका कोई बकाया डिफ़ॉल्ट न हो।",
+  "min_confidence": 0.85,
+  "requires_land_record": false,
+  "required_fields": [
+    "is_income_generating_enterprise",
+    "has_bank_loan_default",
+    "has_identity_and_address_proof"
+  ],
+  "rules": [
+    {
+      "rule_id": "PMMY-01",
+      "rule_type": "eligibility",
+      "clause_ref": "PMMY Scheme Circular (Eligible Income-Generating Micro-Enterprise)",
+      "description_en": "Loan must be for an income-generating small business, trade, service, or allied farm activity.",
+      "source": "voice_qa",
+      "field": "is_income_generating_enterprise",
+      "operator": "eq",
+      "expected": true,
+      "question_en": "Is this loan for an income-generating small business, shop, craft, or allied farm activity?",
+      "question_hi": "क्या यह कर्ज़ किसी आय कमाने वाले छोटे कारोबार, दुकान या काम-धंधे के लिए है?",
+      "failure_reason_en": "PMMY covers income-generating micro/small enterprises only.",
+      "failure_reason_hi": "मुद्रा योजना केवल आय कमाने वाले छोटे कारोबार या काम-धंधे के लिए है।"
+    },
+    {
+      "rule_id": "PMMY-02",
+      "rule_type": "exclusion",
+      "clause_ref": "PMMY Borrower Eligibility (Non-Defaulter Requirement)",
+      "description_en": "Applicant must not have an existing overdue loan default with any bank or financial institution.",
+      "source": "voice_qa",
+      "field": "has_bank_loan_default",
+      "operator": "eq",
+      "expected": false,
+      "question_en": "Do you have any unpaid overdue loan default with a bank or financial institution?",
+      "question_hi": "क्या आपके नाम पर किसी बैंक या वित्तीय संस्था का पुराना बकाया डिफ़ॉल्ट है?",
+      "failure_reason_en": "Applicants with an existing bank loan default are ineligible until cleared.",
+      "failure_reason_hi": "बैंक डिफ़ॉल्ट बकाया होने पर मुद्रा ऋण पात्र नहीं है।"
+    },
+    {
+      "rule_id": "PMMY-03",
+      "rule_type": "eligibility",
+      "clause_ref": "PMMY KYC & Business Address Documentation",
+      "description_en": "Applicant must have identity and business address documents ready.",
+      "source": "voice_qa",
+      "field": "has_identity_and_address_proof",
+      "operator": "eq",
+      "expected": true,
+      "question_en": "Do you have your identity proof (Aadhaar/PAN) and business address details ready?",
+      "question_hi": "क्या आपके पास पहचान पत्र और काम के पते का दस्तावेज़ उपलब्ध है?",
+      "failure_reason_en": "Identity and business address proof are required for PMMY application.",
+      "failure_reason_hi": "आवेदन के लिए पहचान और कारोबार के पते का प्रमाण आवश्यक है।"
+    }
+  ],
+  "required_documents": [
+    "Aadhaar Card / PAN / Voter ID",
+    "Business Address / B-1 or Shop Proof",
+    "Passport-size Photo & Bank Account Statement",
+    "Quotation for Machinery / Goods (if applicable)"
+  ],
+  "required_documents_hi": [
+    "आधार कार्ड / पैन / पहचान पत्र",
+    "कारोबार का पता / B-1 या दुकान का प्रमाण",
+    "फोटो और बैंक खाता विवरण",
+    "सामान या मशीन का कोटेशन (यदि लागू हो)"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "applicant_name",
+      "label_en": "Applicant full name",
+      "label_hi": "आवेदक का पूरा नाम",
+      "source": "applicant.full_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": false
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    },
+    {
+      "field_key": "village_or_address",
+      "label_en": "Village / Business address",
+      "label_hi": "गाँव / कारोबार का पता",
+      "source": "applicant.village_or_address",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": false
+    },
+    {
+      "field_key": "district",
+      "label_en": "District",
+      "label_hi": "जिला",
+      "source": "applicant.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "JanSamarth / Udyamimitra MUDRA Portal",
+    "portal_url": "https://www.mudra.org.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Complete portal OTP and lender selection on JanSamarth / MUDRA portal or at nearest bank/CSC.",
+    "notes_hi": "जनसमर्थ / मुद्रा पोर्टल पर OTP और बैंक चयन स्वयं पूरा करें या नज़दीकी बैंक/CSC जाएं।"
+  },
+  "verification_requirements": [
+    "Bank KYC and credit-history check at lending bank branch / JanSamarth portal"
+  ],
+  "csc_verification_notes": [
+    "Confirm business category (Shishu/Kishore/Tarun) and required quotation with bank/CSC."
+  ]
+}

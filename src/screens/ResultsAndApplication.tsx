@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { SCHEMES } from '../data/mockData'
+import {
+  prepareSchemeApplication,
+  requestGovernmentPortalOtp,
+  submitGovernmentApplication,
+  verifyGovernmentPortalOtp,
+} from '../lib/api'
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -7,122 +12,135 @@ import {
   ConfirmModal,
   FixedBottomAction,
   Icon,
+  INPUT_CLASS,
   LoadingCard,
 } from '../components/Layout'
 import type {
-  EligibilityVerdict,
-  ExtractedDocDetails,
-  FarmerProfile,
+  ApiApplicationPrepareResponse,
+  ApiPortalWorkflowResponse,
+  ApiSchemeResult,
+  DraftState,
   Lang,
-  MissingAnswers,
 } from '../types'
 
 export function CheckingScreen({
   lang,
-  onDone,
+  error,
+  onRunCheck,
+  onRetry,
+  onBack,
 }: {
   lang: Lang
-  onDone: () => void
+  error: string | null
+  onRunCheck: () => Promise<void>
+  onRetry: () => void
+  onBack: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
+
   useEffect(() => {
-    const timer = window.setTimeout(onDone, 1200)
-    return () => window.clearTimeout(timer)
-  }, [onDone])
+    void onRunCheck()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-[12px] border-2 border-vn-red bg-vn-red-soft p-4 space-y-3">
+          <p className="text-[18px] font-bold text-vn-red">
+            {t(
+              'नियम इंजन से पात्रता जाँच नहीं हो सकी। आपकी पुष्ट जानकारी सुरक्षित है।',
+              'Could not complete rule engine evaluation. Your confirmed answers are preserved.',
+            )}
+          </p>
+          <p className="text-[16px] text-vn-text">{error}</p>
+          <div className="space-y-2">
+            <button type="button" onClick={onRetry} className={BTN_PRIMARY}>
+              {t('फिर कोशिश करें', 'Retry check')}
+            </button>
+            <button type="button" onClick={onBack} className={BTN_SECONDARY}>
+              {t('वापस जाएं', 'Go back')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <LoadingCard
       icon="shield"
-      message={t('नियमों से जाँच रहे हैं…', 'Checking against scheme rules…')}
+      message={t(
+        'नियम इंजन से आपकी पात्रता की जाँच हो रही है…',
+        'Evaluating your details against deterministic scheme rules…',
+      )}
     />
   )
 }
 
 export function EligibilityResultScreen({
   lang,
-  schemeId,
-  verdict,
-  missingAnswers,
+  result,
   onSpeak,
+  onAnswerMissing,
+  onVerifyDetails,
   onStartForm,
   onOtherSchemes,
   onHelp,
 }: {
   lang: Lang
-  schemeId: string
-  verdict: EligibilityVerdict
-  missingAnswers: MissingAnswers
+  result: ApiSchemeResult
   onSpeak: (text: string) => void
+  onAnswerMissing: () => void
+  onVerifyDetails: () => void
   onStartForm: () => void
   onOtherSchemes: () => void
   onHelp: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
   const [confirmStart, setConfirmStart] = useState(false)
 
-  const badge =
-    verdict === 'eligible'
-      ? {
-          icon: 'check',
-          box: 'border-vn-green bg-vn-green-soft text-vn-green',
-          heading: t('आप पात्र हो सकते हैं', 'You may be eligible'),
-          btnLabel: t('फ़ॉर्म भरें', 'Fill form'),
-          reason: t(
-            'आपकी दी गई जानकारी और कागज़ इस योजना के नियमों से मेल खाते हैं।',
-            'Your details and documents match the basic rules of this scheme.',
-          ),
-          nextStep: t(
-            'अगला कदम: नमूना फ़ॉर्म देखें और सरकारी पोर्टल पर आवेदन पूरा करें।',
-            'Next step: Review demo form filling and complete submission on the official portal.',
-          ),
-        }
-      : verdict === 'not_eligible'
-        ? {
-            icon: 'cross',
-            box: 'border-vn-red bg-vn-red-soft text-vn-red',
-            heading: t(
-              'इस जानकारी के आधार पर आप अभी पात्र नहीं दिखते',
-              'Based on this information, you do not appear eligible right now',
-            ),
-            btnLabel: t('दूसरी योजनाएँ देखें', 'See other schemes'),
-            reason: t(
-              'आपके जवाब योजना की मुख्य शर्त से मेल नहीं खाते।',
-              'One or more answers do not match the main scheme requirement.',
-            ),
-            nextStep: t(
-              'अगला कदम: दूसरी योजनाएँ देखें या मदद केंद्र (CSC) से पूछें।',
-              'Next step: Check other schemes or ask a CSC operator.',
-            ),
-          }
-        : {
-            icon: 'help',
-            box: 'border-vn-amber-border bg-vn-amber text-vn-text',
-            heading: t(
-              'किसी अधिकारी से जाँच ज़रूरी है',
-              'Review by an officer is needed',
-            ),
-            btnLabel: t('मदद केंद्र देखें', 'See Help & CSC'),
-            reason: t(
-              'कुछ सवालों का जवाब "पता नहीं" था या जानकारी अधूरी है।',
-              'Some answers were "Not sure" or need verification.',
-            ),
-            nextStep: t(
-              'अगला कदम: अपने कागज़ लेकर नज़दीकी CSC केंद्र जाएँ।',
-              'Next step: Take your papers to the nearest CSC centre.',
-            ),
-          }
+  const cfgMap = {
+    ELIGIBLE: {
+      icon: 'check',
+      box: 'border-vn-green bg-vn-green-soft text-vn-green',
+      heading: t('आप पात्र हैं (ELIGIBLE)', 'You are eligible (ELIGIBLE)'),
+      btnLabel: t('आवेदन तैयार करें', 'Prepare application'),
+    },
+    INELIGIBLE: {
+      icon: 'cross',
+      box: 'border-vn-red bg-vn-red-soft text-vn-red',
+      heading: t('आप पात्र नहीं हैं (INELIGIBLE)', 'Not eligible (INELIGIBLE)'),
+      btnLabel: t('दूसरी योजनाएँ देखें', 'See other schemes'),
+    },
+    NEEDS_INFORMATION: {
+      icon: 'help',
+      box: 'border-vn-amber-border bg-vn-amber text-vn-text',
+      heading: t('अतिरिक्त जानकारी चाहिए (NEEDS_INFORMATION)', 'More information needed'),
+      btnLabel: t('बोलकर सवालों के जवाब दें', 'Answer missing questions'),
+    },
+    NEEDS_VERIFICATION: {
+      icon: 'warn',
+      box: 'border-vn-amber-border bg-vn-amber text-vn-text',
+      heading: t('सत्यापन ज़रूरी है (NEEDS_VERIFICATION)', 'Verification needed'),
+      btnLabel: t('दस्तावेज़ / जानकारी जाँचें', 'Verify document & details'),
+    },
+    PENDING: {
+      icon: 'doc',
+      box: 'border-vn-border bg-vn-bg text-vn-text',
+      heading: t('आधिकारिक पुष्टि लंबित (PENDING)', 'Pending verification'),
+      btnLabel: t('मदद केंद्र देखें', 'See Help & CSC'),
+    },
+  } as const
 
-  const hasUnknown = Object.values(missingAnswers).includes('unknown')
+  const badge = cfgMap[result.status]
 
-  function handleMainAction() {
-    if (verdict === 'eligible') {
-      setConfirmStart(true)
-    } else if (verdict === 'not_eligible') {
-      onOtherSchemes()
-    } else {
-      onHelp()
-    }
+  function handlePrimaryAction() {
+    if (result.status === 'ELIGIBLE') setConfirmStart(true)
+    else if (result.status === 'INELIGIBLE') onOtherSchemes()
+    else if (result.status === 'NEEDS_INFORMATION') onAnswerMissing()
+    else if (result.status === 'NEEDS_VERIFICATION') onVerifyDetails()
+    else onHelp()
   }
 
   return (
@@ -136,31 +154,50 @@ export function EligibilityResultScreen({
 
       <div className={`${CARD_CLASS} space-y-3`}>
         <p className="text-[20px] font-bold text-vn-text">
-          {t(scheme.nameHi, scheme.nameEn)}
+          {t(result.scheme_name_hi, result.scheme_name)}
         </p>
-        <p className="text-[18px] text-vn-text">{badge.reason}</p>
-        {hasUnknown && (
-          <p className="rounded-[8px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
-            {t(
-              'बाकी जानकारी: कुछ सवालों की पुष्टि CSC पर करनी होगी।',
-              'Missing requirement: Some questions need confirmation at a CSC.',
-            )}
-          </p>
-        )}
-        <p className="text-[18px] font-bold text-vn-green">{badge.nextStep}</p>
+        <p className="text-[18px] text-vn-text">
+          {t(result.explanation_hi, result.explanation_en)}
+        </p>
 
-        <p className="rounded-[8px] bg-vn-bg p-3 text-[16px] font-bold text-vn-muted">
-          {t('यह सरकारी मंज़ूरी नहीं है।', 'This is not government approval.')}
-        </p>
+        {result.failed_clauses.length > 0 && (
+          <div className="rounded-[8px] border border-vn-red bg-vn-red-soft p-3 space-y-1.5">
+            <p className="text-[16px] font-bold text-vn-red">
+              {t('असफल शर्तें:', 'Failed conditions:')}
+            </p>
+            {result.failed_clauses.map((fc) => (
+              <p key={fc.rule_id} className="text-[15px] text-vn-text">
+                • <strong>{fc.rule_id}:</strong>{' '}
+                {t(fc.reason_hi || fc.description_en, fc.reason_en || fc.description_en)}{' '}
+                <span className="text-vn-muted">({fc.clause_ref})</span>
+              </p>
+            ))}
+          </div>
+        )}
+
+        {result.missing_information.length > 0 && (
+          <div className="rounded-[8px] bg-vn-amber p-3 text-[16px] text-vn-text">
+            <strong>{t('बाकी जानकारी:', 'Missing information:')}</strong>{' '}
+            {result.missing_information.join(', ')}
+          </div>
+        )}
+
+        {result.verification_requirements.length > 0 && (
+          <div className="rounded-[8px] bg-vn-bg p-3 text-[15px] text-vn-muted">
+            <strong>{t('आधिकारिक सत्यापन आवश्यकताएँ:', 'Verification requirements:')}</strong>
+            <ul className="list-disc pl-5 mt-1">
+              {result.verification_requirements.map((req) => (
+                <li key={req}>{req}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <button
           type="button"
           onClick={() =>
             onSpeak(
-              `${badge.heading}. ${badge.reason}. ${badge.nextStep}. ${t(
-                'यह सरकारी मंज़ूरी नहीं है।',
-                'This is not government approval.',
-              )}`,
+              `${badge.heading}. ${t(result.explanation_hi, result.explanation_en)}`,
             )
           }
           className={BTN_SECONDARY}
@@ -172,36 +209,44 @@ export function EligibilityResultScreen({
 
       <details className={CARD_CLASS}>
         <summary className="min-h-[48px] cursor-pointer py-2 text-[20px] font-bold text-vn-green">
-          {t('सरकारी नियम देखें', 'View official rule')}
+          {t('नियम-वार जाँच और स्रोत देखें', 'View rule-by-rule evaluation')}
         </summary>
-        <div className="mt-3 space-y-2 text-[16px] text-vn-text border-t border-vn-border pt-3">
-          <p>
-            <strong>{t('धारा:', 'Clause:')}</strong> {scheme.ruleClause}
-          </p>
-          <p>{t(scheme.ruleTextHi, scheme.ruleTextEn)}</p>
-          <p>
-            <strong>{t('स्रोत:', 'Source:')}</strong> {scheme.ruleSource}
-          </p>
-          <p>
-            <strong>{t('जाँच की तारीख:', 'Date checked:')}</strong> {scheme.dateChecked}
-          </p>
+        <div className="mt-3 space-y-2 border-t border-vn-border pt-3 text-[15px]">
+          {result.rule_results.map((r) => (
+            <div key={r.rule_id} className="rounded-[8px] border border-vn-border p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <strong>{r.rule_id}</strong>
+                <span className="font-bold">
+                  {r.outcome} ({r.evidence_source})
+                </span>
+              </div>
+              <p className="text-vn-text mt-1">{r.description_en}</p>
+              <p className="text-vn-muted text-[13px]">{r.clause_ref}</p>
+            </div>
+          ))}
         </div>
       </details>
 
+      {result.status === 'NEEDS_VERIFICATION' && (
+        <button type="button" onClick={onHelp} className={BTN_SECONDARY}>
+          {t('CSC मदद केंद्र देखें', 'Get CSC help')}
+        </button>
+      )}
+
       <FixedBottomAction>
-        <button type="button" onClick={handleMainAction} className={BTN_PRIMARY}>
+        <button type="button" onClick={handlePrimaryAction} className={BTN_PRIMARY}>
           {badge.btnLabel}
         </button>
       </FixedBottomAction>
 
       <ConfirmModal
         open={confirmStart}
-        title={t('फ़ॉर्म भरना शुरू करें?', 'Start filling the form?')}
+        title={t('आवेदन डेटा तैयार करें?', 'Prepare application data?')}
         message={t(
-          'यह एक नमूना पूर्वावलोकन है। हम आपकी भरी जानकारी दिखाएँगे।',
-          'This is a demo preview showing how your details fill into the form.',
+          'हम आपकी पुष्ट जानकारी को इस योजना के आधिकारिक फ़ॉर्म फ़ील्ड में मैप करेंगे।',
+          'We will map and validate your confirmed information into this scheme’s application fields.',
         )}
-        confirmLabel={t('हाँ, शुरू करें', 'Yes, start')}
+        confirmLabel={t('हाँ, तैयार करें', 'Yes, prepare')}
         cancelLabel={t('रुकें', 'Cancel')}
         onConfirm={() => {
           setConfirmStart(false)
@@ -216,81 +261,119 @@ export function EligibilityResultScreen({
 export function FormFillingScreen({
   lang,
   schemeId,
-  farmer,
-  extracted,
-  phone,
-  onDone,
-  onStop,
+  draft,
+  onPrepared,
+  onProceedToPortal,
+  onBackToDetails,
 }: {
   lang: Lang
   schemeId: string
-  farmer: FarmerProfile
-  extracted: ExtractedDocDetails
-  phone: string
-  onDone: () => void
-  onStop: () => void
+  draft: DraftState
+  onPrepared: (prepared: ApiApplicationPrepareResponse) => void
+  onProceedToPortal: () => void
+  onBackToDetails: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
-  const [filledCount, setFilledCount] = useState(0)
-
-  const fields = scheme.demoFields.map((f) => {
-    let val = ''
-    if (f.valueFrom === 'name') val = extracted.name || farmer.fullName || t('आशा पटेल', 'Asha Patel')
-    if (f.valueFrom === 'village') val = extracted.village || farmer.village || t('अमलाहा', 'Amlaha')
-    if (f.valueFrom === 'khasra') val = extracted.khasraNumber
-    if (f.valueFrom === 'area') val = `${extracted.landArea} ${extracted.landUnit}`
-    if (f.valueFrom === 'phone') val = phone ? `+91 ${phone}` : '+91 98XXXXXXXX'
-    return { label: t(f.labelHi, f.labelEn), value: val }
-  })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [prepared, setPrepared] = useState<ApiApplicationPrepareResponse | null>(
+    draft.preparedApplication?.scheme_id === schemeId ? draft.preparedApplication : null,
+  )
 
   useEffect(() => {
-    if (filledCount >= fields.length) {
-      const doneTimer = window.setTimeout(onDone, 700)
-      return () => window.clearTimeout(doneTimer)
+    let active = true
+    setLoading(true)
+    setError(null)
+    void prepareSchemeApplication(schemeId, draft)
+      .then((res) => {
+        if (!active) return
+        setPrepared(res)
+        onPrepared(res)
+        setLoading(false)
+      })
+      .catch((err: Error) => {
+        if (!active) return
+        setError(err.message)
+        setLoading(false)
+      })
+    return () => {
+      active = false
     }
-    const timer = window.setTimeout(() => setFilledCount((c) => c + 1), 650)
-    return () => window.clearTimeout(timer)
-  }, [filledCount, fields.length, onDone])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemeId])
+
+  if (loading) {
+    return (
+      <LoadingCard
+        icon="doc"
+        message={t('आवेदन फ़ॉर्म डेटा तैयार व सत्यापित हो रहा है…', 'Preparing & validating application fields…')}
+      />
+    )
+  }
+
+  if (error || !prepared) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-[12px] border-2 border-vn-red bg-vn-red-soft p-4 space-y-3">
+          <p className="text-[18px] font-bold text-vn-red">
+            {t('आवेदन तैयारी में त्रुटि:', 'Application preparation error:')} {error}
+          </p>
+          <button type="button" onClick={onBackToDetails} className={BTN_SECONDARY}>
+            {t('वापस जाएं', 'Go back')}
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber px-4 py-3 text-[16px] font-bold text-vn-text">
-        {t('नमूना (Demo): यह सिर्फ़ दिखाने के लिए है।', 'Demo preview: mock form filling.')}
-      </div>
-
       <h2 className="text-[28px] font-bold text-vn-text">
-        {t('फ़ॉर्म भरा जा रहा है…', 'Filling form…')}
+        {t('आवेदन विवरण समीक्षा', 'Review prepared application')}
       </h2>
 
+      <p className="rounded-[12px] bg-vn-bg border border-vn-border p-3 text-[16px] text-vn-text">
+        {t(prepared.message_hi, prepared.message_en)}
+      </p>
+
       <div className={`${CARD_CLASS} space-y-3`}>
-        {fields.map((f, idx) => {
-          const ticked = idx < filledCount
-          return (
-            <div
-              key={f.label}
-              className={`flex items-center justify-between gap-3 rounded-[12px] border p-3 ${
-                ticked
-                  ? 'border-vn-green bg-vn-green-soft'
-                  : 'border-vn-border bg-vn-bg'
-              }`}
-            >
-              <div>
-                <p className="text-[16px] text-vn-muted">{f.label}</p>
-                <p className="text-[18px] font-bold text-vn-text">{f.value}</p>
-              </div>
-              <span className={ticked ? 'text-vn-green' : 'text-vn-muted'}>
-                <Icon name={ticked ? 'check' : 'doc'} size={22} />
+        {prepared.fields.map((f) => (
+          <div
+            key={f.field_key}
+            className={`rounded-[12px] border p-3 ${
+              f.valid ? 'border-vn-green bg-vn-green-soft' : 'border-vn-red bg-vn-red-soft'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] text-vn-muted">{t(f.label_hi, f.label_en)}</p>
+              <span className="rounded-[6px] bg-white px-2 py-0.5 text-[12px] font-bold text-vn-text border border-vn-border">
+                {f.verification_level}
               </span>
             </div>
-          )
-        })}
+            <p className="text-[18px] font-bold text-vn-text mt-0.5">
+              {f.value || t('उपलब्ध नहीं (अनिवार्य)', 'Missing')}
+            </p>
+            {!f.valid && (f.error_hi || f.error_en) && (
+              <p className="text-[14px] font-bold text-vn-red mt-1">
+                {t(f.error_hi || '', f.error_en || '')}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
 
       <FixedBottomAction>
-        <button type="button" onClick={onStop} className={BTN_SECONDARY}>
-          {t('रोकें', 'Stop')}
-        </button>
+        <div className="space-y-3">
+          {prepared.ready_to_proceed ? (
+            <button type="button" onClick={onProceedToPortal} className={BTN_PRIMARY}>
+              {t('सरकारी पोर्टल OTP चरण पर जाएँ', 'Proceed to portal OTP step')}
+            </button>
+          ) : (
+            <button type="button" onClick={onBackToDetails} className={BTN_PRIMARY}>
+              {t('अधूरी जानकारी सुधारें', 'Fix missing or invalid fields')}
+            </button>
+          )}
+        </div>
       </FixedBottomAction>
     </div>
   )
@@ -298,80 +381,219 @@ export function FormFillingScreen({
 
 export function PortalGateScreen({
   lang,
-  schemeId,
-  onSubmittedYes,
-  onRetry,
+  prepared,
+  defaultMobile,
+  onCompleted,
+  onRetryPrep,
   onHelp,
 }: {
   lang: Lang
-  schemeId: string
-  onSubmittedYes: () => void
-  onRetry: () => void
+  prepared: ApiApplicationPrepareResponse
+  defaultMobile: string
+  onCompleted: (workflowRes: ApiPortalWorkflowResponse) => void
+  onRetryPrep: () => void
   onHelp: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
-  const [notSubmitted, setNotSubmitted] = useState(false)
+  const [mobile, setMobile] = useState(defaultMobile)
+  const [otpCode, setOtpCode] = useState('')
+  const [manualRef, setManualRef] = useState('')
+  const [applicantConfirmed, setApplicantConfirmed] = useState(false)
+  const [workflow, setWorkflow] = useState<ApiPortalWorkflowResponse | null>(null)
+  const [errorMsg, setErrorMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const portalUrl = prepared.portal_info.portal_url || 'https://pmkisan.gov.in/'
+
+  async function handleRequestOtp() {
+    setErrorMsg('')
+    setBusy(true)
+    try {
+      const res = await requestGovernmentPortalOtp(prepared.draft_id, mobile)
+      setWorkflow(res)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'OTP request failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleVerifyOtp() {
+    setErrorMsg('')
+    setBusy(true)
+    try {
+      const res = await verifyGovernmentPortalOtp(prepared.draft_id, otpCode)
+      setWorkflow(res)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'OTP verification failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSubmit(channel: 'assisted_manual_confirm' | 'sandbox_simulation') {
+    setErrorMsg('')
+    if (!applicantConfirmed) {
+      setErrorMsg(
+        t(
+          'जमा करने से पहले कृपया ऊपर पुष्टि चेकबॉक्स चुनें।',
+          'Please check the applicant confirmation box before submitting.',
+        ),
+      )
+      return
+    }
+    setBusy(true)
+    try {
+      const res = await submitGovernmentApplication({
+        draftId: prepared.draft_id,
+        applicantConfirmed,
+        submissionChannel: channel,
+        manualPortalReference: manualRef,
+      })
+      setWorkflow(res)
+      if (res.status === 'SUBMITTED') {
+        onCompleted(res)
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Submission failed')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-4">
-      <div className={`${CARD_CLASS} space-y-4`}>
+      <div className={`${CARD_CLASS} space-y-3`}>
         <div className="flex items-center gap-3 text-vn-green">
           <Icon name="lock" size={28} />
           <h2 className="text-[26px] font-bold text-vn-text">
-            {t('अब आपकी बारी', 'Now your turn')}
+            {t('सरकारी पोर्टल OTP व सबमिशन', 'Government portal OTP & submission')}
           </h2>
         </div>
-        <p className="text-[20px] text-vn-text">
+        <p className="text-[16px] text-vn-muted">
           {t(
-            'सरकारी पोर्टल पर OTP या CAPTCHA खुद डालें। यह किसी को न बताएँ।',
-            'Enter the OTP or CAPTCHA yourself on the government portal. Never share it with anyone.',
+            'यह पोर्टल OTP आपके ऐप लॉगिन OTP से अलग है। हम कभी भी बिना आपकी पुष्टि के आवेदन जमा नहीं करते।',
+            'Government portal OTP is separate from your platform login OTP. We never bypass portal authentication.',
           )}
         </p>
-        <a
-          href={scheme.portalUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={BTN_PRIMARY}
-        >
-          <span>{t('पोर्टल खोलें', 'Open portal')}</span>
+        <a href={portalUrl} target="_blank" rel="noreferrer" className={BTN_PRIMARY}>
+          <span>{t('आधिकारिक पोर्टल खोलें', 'Open official portal')}</span>
           <Icon name="external" size={22} />
         </a>
       </div>
 
-      <div className={`${CARD_CLASS} space-y-4`}>
-        <h3 className="text-[22px] font-bold text-vn-text">
-          {t('क्या आवेदन जमा हो गया?', 'Was the application submitted?')}
+      <div className={`${CARD_CLASS} space-y-3`}>
+        <h3 className="text-[20px] font-bold text-vn-text">
+          {t('1. पोर्टल मोबाइल OTP सत्यापन', '1. Portal mobile OTP verification')}
         </h3>
-        <div className="space-y-3">
-          <button type="button" onClick={onSubmittedYes} className={BTN_PRIMARY}>
-            {t('हाँ', 'Yes')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setNotSubmitted(true)}
-            className={BTN_SECONDARY}
-          >
-            {t('नहीं', 'No')}
-          </button>
-        </div>
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={10}
+          value={mobile}
+          onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          placeholder={t('10 अंकों का पोर्टल मोबाइल नंबर', '10-digit mobile number')}
+          className={INPUT_CLASS}
+        />
+        <button
+          type="button"
+          disabled={busy || mobile.length !== 10}
+          onClick={() => void handleRequestOtp()}
+          className={BTN_SECONDARY}
+        >
+          {t('पोर्टल OTP मंगाएं (सैंडबॉक्स)', 'Request portal OTP (sandbox)')}
+        </button>
 
-        {notSubmitted && (
-          <div className="space-y-3 rounded-[12px] bg-vn-amber p-4">
-            <p className="text-[18px] font-bold text-vn-text">
-              {t(
-                'कोई बात नहीं। आपकी भरी जानकारी सुरक्षित है।',
-                'No problem. Your draft is saved safely.',
-              )}
-            </p>
-            <button type="button" onClick={onRetry} className={BTN_SECONDARY}>
-              {t('फिर कोशिश करें', 'Try again')}
-            </button>
-            <button type="button" onClick={onHelp} className={BTN_SECONDARY}>
-              {t('मदद केंद्र देखें', 'See Help & CSC')}
+        {workflow?.status === 'PORTAL_OTP_PENDING' && (
+          <div className="space-y-2 pt-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder={t('6 अंकों का पोर्टल OTP डालें', 'Enter 6-digit portal OTP')}
+              className={INPUT_CLASS}
+            />
+            <button
+              type="button"
+              disabled={busy || otpCode.length !== 6}
+              onClick={() => void handleVerifyOtp()}
+              className={BTN_PRIMARY}
+            >
+              {t('पोर्टल OTP सत्यापित करें', 'Verify portal OTP')}
             </button>
           </div>
         )}
+
+        {workflow && (
+          <p className="rounded-[8px] bg-vn-bg p-3 text-[16px] text-vn-text">
+            {t(workflow.message_hi, workflow.message_en)}
+          </p>
+        )}
+      </div>
+
+      <div className={`${CARD_CLASS} space-y-3`}>
+        <h3 className="text-[20px] font-bold text-vn-text">
+          {t('2. अंतिम समीक्षा व पुष्टि', '2. Final review & confirmation')}
+        </h3>
+        <label className="flex min-h-[48px] items-center gap-3 text-[16px] font-bold text-vn-text">
+          <input
+            type="checkbox"
+            checked={applicantConfirmed}
+            onChange={(e) => setApplicantConfirmed(e.target.checked)}
+            className="size-6 shrink-0 accent-vn-green"
+          />
+          <span>
+            {t(
+              'मैंने सभी विवरण जाँच लिए हैं और आवेदन दर्ज करने की पुष्टि करता/करती हूँ।',
+              'I have reviewed my details and confirm submission.',
+            )}
+          </span>
+        </label>
+
+        <input
+          type="text"
+          value={manualRef}
+          onChange={(e) => setManualRef(e.target.value)}
+          placeholder={t('आधिकारिक पोर्टल रसीद नंबर (यदि पोर्टल पर जमा किया हो)', 'Official portal receipt reference (if submitted on portal)')}
+          className={INPUT_CLASS}
+        />
+
+        {errorMsg && (
+          <p role="alert" className="text-[16px] font-bold text-vn-red">
+            {errorMsg}
+          </p>
+        )}
+
+        <button
+          type="button"
+          disabled={busy || !manualRef.trim()}
+          onClick={() => void handleSubmit('assisted_manual_confirm')}
+          className={BTN_PRIMARY}
+        >
+          {t('आधिकारिक रसीद नंबर सेव करें', 'Save official portal reference')}
+        </button>
+
+        {workflow?.otp_verified && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleSubmit('sandbox_simulation')}
+            className={BTN_SECONDARY}
+          >
+            {t('सैंडबॉक्स परीक्षण सबमिट चलाएँ', 'Run sandbox simulated submission')}
+          </button>
+        )}
+
+        <div className="flex gap-2 pt-1">
+          <button type="button" onClick={onRetryPrep} className={BTN_SECONDARY}>
+            {t('फ़ॉर्म फिर देखें', 'Review form')}
+          </button>
+          <button type="button" onClick={onHelp} className={BTN_SECONDARY}>
+            {t('CSC मदद', 'CSC Help')}
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -379,19 +601,22 @@ export function PortalGateScreen({
 
 export function FinishedScreen({
   lang,
-  schemeId,
+  schemeNameHi,
+  schemeNameEn,
+  portalStatus,
   onSave,
   onHome,
 }: {
   lang: Lang
-  schemeId: string
+  schemeNameHi: string
+  schemeNameEn: string
+  portalStatus: ApiPortalWorkflowResponse
   onSave: (appNo: string) => void
   onHome: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
   const [saved, setSaved] = useState(false)
-  const appNo = 'VN-DEMO-2026-104'
+  const appNo = portalStatus.application_reference || 'PENDING-REF'
   const today = new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN')
 
   return (
@@ -400,29 +625,23 @@ export function FinishedScreen({
         <div className="flex items-start gap-3">
           <Icon name="check" size={32} />
           <h2 className="text-[26px] font-bold">
-            {t(
-              'आपने बताया कि आवेदन जमा हो गया',
-              'You confirmed the application was submitted',
-            )}
+            {portalStatus.is_simulated_portal
+              ? t('सैंडबॉक्स आवेदन दर्ज हुआ (डेमो)', 'Sandbox submission recorded (Simulated)')
+              : t('आवेदन संदर्भ संख्या सहेजी गई', 'Official application reference saved')}
           </h2>
         </div>
       </div>
 
       <div className={`${CARD_CLASS} space-y-2`}>
-        <p className="text-[20px] font-bold text-vn-text">
-          {t(scheme.nameHi, scheme.nameEn)}
-        </p>
+        <p className="text-[20px] font-bold text-vn-text">{t(schemeNameHi, schemeNameEn)}</p>
         <p className="text-[18px] text-vn-text">
-          <strong>{t('आवेदन नंबर:', 'Application number:')}</strong> {appNo}
+          <strong>{t('संदर्भ संख्या:', 'Application reference:')}</strong> {appNo}
         </p>
         <p className="text-[18px] text-vn-text">
           <strong>{t('तारीख:', 'Date:')}</strong> {today}
         </p>
-        <p className="pt-2 text-[16px] text-vn-muted">
-          {t(
-            'अगला कदम: पोर्टल से मिली रसीद संभाल कर रखें और SMS की सूचना देखते रहें।',
-            'Next steps: Keep your portal receipt safe and watch for SMS updates.',
-          )}
+        <p className="text-[16px] text-vn-muted">
+          {t(portalStatus.message_hi, portalStatus.message_en)}
         </p>
       </div>
 

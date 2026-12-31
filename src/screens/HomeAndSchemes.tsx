@@ -12,8 +12,9 @@ import {
   INPUT_CLASS,
 } from '../components/Layout'
 import type {
+  ApiEligibilityBatchResponse,
+  ApiSchemeCatalogItem,
   ApplicationRecord,
-  EligibilityVerdict,
   ErrorCode,
   Lang,
   ScreenId,
@@ -64,8 +65,8 @@ export function HomeScreen({
           </p>
           <p className="mt-1 text-[20px] font-bold text-vn-text">
             {t(
-              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameHi ?? '',
-              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameEn ?? '',
+              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameHi ?? unfinishedApp.schemeId,
+              SCHEMES.find((s) => s.id === unfinishedApp.schemeId)?.nameEn ?? unfinishedApp.schemeId,
             )}
           </p>
           <p className="mt-1 text-[16px] text-vn-muted">
@@ -108,8 +109,8 @@ export function HomeScreen({
             icon: 'leaf',
             hi: 'खेती',
             en: 'Farming',
-            descHi: 'किसान सम्मान, फसल बीमा की योजनाएँ',
-            descEn: 'Farmer income and crop insurance schemes',
+            descHi: 'किसान सम्मान, फसल बीमा, ई-उपार्जन योजनाएँ',
+            descEn: 'Farmer income, crop insurance, and MSP schemes',
           },
           {
             key: 'business' as const,
@@ -135,16 +136,12 @@ export function HomeScreen({
             className="flex min-h-[72px] w-full items-center gap-4 rounded-[12px] border-2 border-vn-border bg-white p-4 text-left"
           >
             <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-vn-green-soft text-vn-green">
-              <Icon name={tile.icon} size={26} />
+              <Icon name={tile.icon} size={28} />
             </span>
-            <span className="flex-1">
-              <span className="block text-[20px] font-bold text-vn-text">
-                {t(tile.hi, tile.en)}
-              </span>
-              <span className="block text-[16px] text-vn-muted">
-                {t(tile.descHi, tile.descEn)}
-              </span>
-            </span>
+            <div>
+              <p className="text-[22px] font-bold text-vn-text">{t(tile.hi, tile.en)}</p>
+              <p className="text-[16px] text-vn-muted">{t(tile.descHi, tile.descEn)}</p>
+            </div>
           </button>
         ))}
       </div>
@@ -324,23 +321,58 @@ export function ListeningScreen({
 
 export function SchemesScreen({
   lang,
+  catalog,
+  catalogError,
   schemeIds,
-  checkedVerdict,
-  selectedSchemeId,
-  onSelectScheme,
+  batchEligibility,
+  checkingSchemeId,
+  onCheckEligibility,
+  onProceedToApplication,
+  onRetryCatalog,
   onCheckDetailsOrCsc,
 }: {
   lang: Lang
+  catalog: ApiSchemeCatalogItem[]
+  catalogError: string | null
   schemeIds: string[]
-  checkedVerdict: EligibilityVerdict | ''
-  selectedSchemeId: string
-  onSelectScheme: (schemeId: string) => void
+  batchEligibility: ApiEligibilityBatchResponse | null
+  checkingSchemeId: string | null
+  onCheckEligibility: (schemeId: string) => void
+  onProceedToApplication: (schemeId: string) => void
+  onRetryCatalog: () => void
   onCheckDetailsOrCsc: (target: ScreenId) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const list = SCHEMES.filter((s) => schemeIds.includes(s.id)).slice(0, 3)
 
-  if (list.length === 0) {
+  const items = catalog.length
+    ? catalog.filter(
+        (s) =>
+          schemeIds.length === 0 ||
+          schemeIds.includes(s.scheme_id) ||
+          schemeIds.includes(s.ui_id),
+      )
+    : []
+
+  if (catalogError) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-[12px] border-2 border-vn-red bg-vn-red-soft p-4 space-y-3">
+          <p className="text-[18px] font-bold text-vn-red">
+            {t(
+              'पात्रता नियम सेवा उपलब्ध नहीं है। कृपया बैकएंड सर्वर चलाकर फिर कोशिश करें।',
+              'Eligibility service is unavailable. Please ensure the backend server is running and retry.',
+            )}
+          </p>
+          <p className="text-[16px] text-vn-text">{catalogError}</p>
+          <button type="button" onClick={onRetryCatalog} className={BTN_PRIMARY}>
+            {t('फिर कोशिश करें', 'Retry')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (items.length === 0) {
     return (
       <div className="space-y-4">
         <ErrorNotice
@@ -360,69 +392,115 @@ export function SchemesScreen({
         {t('आपके लिए योजनाएँ', 'Schemes for you')}
       </h2>
 
-      {list.map((s) => {
-        const isCheckedMatch =
-          selectedSchemeId === s.id && checkedVerdict === 'eligible'
-        const statusText = isCheckedMatch
-          ? t('संभावित पात्र', 'Potentially eligible')
-          : t('अभी जाँच बाकी', 'Check pending')
+      {items.map((s) => {
+        const evalRes = batchEligibility?.results.find(
+          (r) => r.scheme_id === s.scheme_id || r.ui_id === s.ui_id,
+        )
+        const isChecking = checkingSchemeId === s.scheme_id
+
+        let badgeClass = 'bg-vn-bg text-vn-muted border border-vn-border'
+        let badgeIcon = 'help'
+        let statusText = t('जाँच बाकी (PENDING)', 'Check pending')
+        if (evalRes) {
+          if (evalRes.status === 'ELIGIBLE') {
+            badgeClass = 'bg-vn-green-soft text-vn-green border border-vn-green'
+            badgeIcon = 'check'
+            statusText = t('पात्र (ELIGIBLE)', 'ELIGIBLE')
+          } else if (evalRes.status === 'INELIGIBLE') {
+            badgeClass = 'bg-vn-red-soft text-vn-red border border-vn-red'
+            badgeIcon = 'cross'
+            statusText = t('अपात्र (INELIGIBLE)', 'INELIGIBLE')
+          } else if (evalRes.status === 'NEEDS_INFORMATION') {
+            badgeClass = 'bg-vn-amber text-vn-text border border-vn-amber-border'
+            badgeIcon = 'help'
+            statusText = t('जानकारी चाहिए (NEEDS_INFORMATION)', 'NEEDS_INFORMATION')
+          } else if (evalRes.status === 'NEEDS_VERIFICATION') {
+            badgeClass = 'bg-vn-amber text-vn-text border border-vn-amber-border'
+            badgeIcon = 'warn'
+            statusText = t('सत्यापन ज़रूरी (NEEDS_VERIFICATION)', 'NEEDS_VERIFICATION')
+          } else {
+            statusText = t('लंबित (PENDING)', 'PENDING')
+          }
+        }
+
+        const missingSummary = evalRes?.missing_information.length
+          ? evalRes.missing_information.join(', ')
+          : evalRes?.low_confidence_fields.length
+            ? evalRes.low_confidence_fields.map((f) => f.field).join(', ')
+            : t('कोई नहीं / दस्तावेज़ जाँचें', 'None / verify required records')
+
+        const nextStepLabel = evalRes
+          ? evalRes.next_recommended_action.replace(/_/g, ' ')
+          : s.requires_land_record
+            ? t('खसरा/B-1 जाँचें और पात्रता जांच दबाएँ', 'Check Khasra/B-1 & run eligibility check')
+            : t('सवालों के जवाब देकर पात्रता जाँचें', 'Answer questions to check eligibility')
 
         return (
-          <article key={s.id} className={`${CARD_CLASS} space-y-3`}>
+          <article key={s.scheme_id} className={`${CARD_CLASS} space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1 text-[16px] font-bold ${
-                  isCheckedMatch
-                    ? 'bg-vn-green-soft text-vn-green border border-vn-green'
-                    : 'bg-vn-bg text-vn-muted border border-vn-border'
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1 text-[16px] font-bold ${badgeClass}`}
               >
-                <Icon name={isCheckedMatch ? 'check' : 'help'} size={18} />
+                <Icon name={badgeIcon} size={18} />
                 <span>{statusText}</span>
               </span>
-              <span className="text-[16px] text-vn-muted">
-                {t(`जानकारी की जाँच: ${s.dateChecked}`, `Info checked: ${s.dateChecked}`)}
-              </span>
+              <span className="text-[16px] text-vn-muted">{s.jurisdiction}</span>
             </div>
 
             <h3 className="text-[24px] font-bold text-vn-text">
-              {t(s.nameHi, s.nameEn)}
+              {t(s.scheme_name_hi, s.scheme_name)}
             </h3>
 
             <p className="text-[18px] font-bold text-vn-green">
-              {t(s.benefitHi, s.benefitEn)}
+              {t(s.benefit_hi, s.benefit)}
             </p>
 
             <div className="space-y-1.5 text-[16px] text-vn-text">
               <p>
                 <strong>{t('कौन आवेदन कर सकता है:', 'Who can apply:')}</strong>{' '}
-                {t(s.whoHi, s.whoEn)}
+                {t(s.applicant_criteria_hi, s.applicant_criteria_en)}
               </p>
               <p>
                 <strong>{t('ज़रूरी कागज़:', 'Required documents:')}</strong>{' '}
-                {t(s.docsSummaryHi, s.docsSummaryEn)}
+                {t(s.required_documents_hi.join(', '), s.required_documents.join(', '))}
               </p>
               <p>
-                <strong>{t('क्या करना है:', 'What is missing:')}</strong>{' '}
-                {t(s.missingDefaultHi, s.missingDefaultEn)}
+                <strong>{t('क्या जानकारी चाहिए:', 'Missing information:')}</strong>{' '}
+                {missingSummary}
               </p>
               <p>
-                <strong>{t('अगला कदम:', 'Next step:')}</strong>{' '}
-                {t(s.nextStepHi, s.nextStepEn)}
+                <strong>{t('अगला कदम:', 'Next step:')}</strong> {nextStepLabel}
               </p>
             </div>
 
-            <p className="rounded-[8px] bg-vn-bg px-3 py-2 text-[16px] text-vn-muted">
-              {t('यह सरकारी मंज़ूरी नहीं है।', 'This is not government approval.')}
-            </p>
+            {evalRes && (
+              <p className="rounded-[8px] bg-vn-bg px-3 py-2 text-[16px] text-vn-text">
+                {t(evalRes.explanation_hi, evalRes.explanation_en)}
+              </p>
+            )}
 
-            <button
-              type="button"
-              onClick={() => onSelectScheme(s.id)}
-              className={BTN_PRIMARY}
-            >
-              {t('पात्रता जाँचें', 'Check eligibility')}
-            </button>
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                disabled={isChecking}
+                onClick={() => onCheckEligibility(s.scheme_id)}
+                className={BTN_PRIMARY}
+              >
+                {isChecking
+                  ? t('पात्रता जाँच रहे हैं…', 'Checking eligibility…')
+                  : t('पात्रता जाँचें', 'Check eligibility')}
+              </button>
+
+              {evalRes?.status === 'ELIGIBLE' && (
+                <button
+                  type="button"
+                  onClick={() => onProceedToApplication(s.scheme_id)}
+                  className={BTN_SECONDARY}
+                >
+                  {t('आवेदन के लिए आगे बढ़ें', 'Proceed to application')}
+                </button>
+              )}
+            </div>
           </article>
         )
       })}
@@ -432,11 +510,13 @@ export function SchemesScreen({
 
 export function NotSupportedScreen({
   lang,
+  catalog,
   onSelectScheme,
   onHelp,
   onHome,
 }: {
   lang: Lang
+  catalog: ApiSchemeCatalogItem[]
   onSelectScheme: (schemeId: string) => void
   onHelp: () => void
   onHome: () => void
@@ -460,18 +540,18 @@ export function NotSupportedScreen({
       </div>
 
       <div className="space-y-3">
-        {SCHEMES.map((s) => (
+        {catalog.map((s) => (
           <button
-            key={s.id}
+            key={s.scheme_id}
             type="button"
-            onClick={() => onSelectScheme(s.id)}
+            onClick={() => onSelectScheme(s.scheme_id)}
             className={`${CARD_CLASS} flex w-full items-center justify-between gap-3 text-left`}
           >
             <div>
               <p className="text-[20px] font-bold text-vn-text">
-                {t(s.nameHi, s.nameEn)}
+                {t(s.scheme_name_hi, s.scheme_name)}
               </p>
-              <p className="text-[16px] text-vn-muted">{t(s.benefitHi, s.benefitEn)}</p>
+              <p className="text-[16px] text-vn-muted">{t(s.benefit_hi, s.benefit)}</p>
             </div>
             <span className="text-[16px] font-bold text-vn-green">
               {t('देखें', 'View')}

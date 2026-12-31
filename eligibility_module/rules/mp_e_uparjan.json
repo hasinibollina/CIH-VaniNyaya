@@ -1,13 +1,28 @@
 {
   "scheme_id": "MP_E_UPARJAN",
+  "ui_id": "mp-e-uparjan",
   "scheme_name": "Madhya Pradesh e-Uparjan (MSP Procurement)",
   "scheme_name_hi": "मध्य प्रदेश ई-उपार्जन (न्यूनतम समर्थन मूल्य खरीद)",
+  "category": "farming",
   "jurisdiction": "Madhya Pradesh",
+  "description_en": "Register crops grown in Madhya Pradesh for direct Minimum Support Price (MSP) procurement.",
+  "description_hi": "न्यूनतम समर्थन मूल्य (MSP) पर फसल बिक्री के लिए मध्य प्रदेश ई-उपार्जन पंजीकरण।",
   "benefit": "Sell notified crops directly at Minimum Support Price (MSP) with DBT payment",
+  "benefit_hi": "MSP पर सीधी फसल बिक्री और बैंक खाते में भुगतान",
+  "applicant_criteria_en": "Madhya Pradesh farmers with Khasra crop sowing entry (Girdawari) for MSP-procured crops.",
+  "applicant_criteria_hi": "मध्य प्रदेश के वे किसान जिनके खसरे/गिरदावरी में एमएसपी खरीद वाली फसल दर्ज है।",
   "min_confidence": 0.85,
+  "requires_land_record": true,
+  "required_fields": [
+    "district",
+    "khasra_number",
+    "total_area",
+    "crop_details"
+  ],
   "rules": [
     {
       "rule_id": "EUP-01",
+      "rule_type": "eligibility",
       "clause_ref": "MP e-Uparjan Procurement Policy (MP Land Location)",
       "description_en": "Land must be situated in Madhya Pradesh.",
       "source": "land_record",
@@ -19,6 +34,7 @@
     },
     {
       "rule_id": "EUP-02",
+      "rule_type": "eligibility",
       "clause_ref": "MP e-Uparjan Procurement Policy (Cultivable Area & Khasra)",
       "description_en": "Valid Khasra number and positive cultivable area required for procurement quota.",
       "all_of": [
@@ -30,6 +46,7 @@
     },
     {
       "rule_id": "EUP-03",
+      "rule_type": "eligibility",
       "clause_ref": "MP e-Uparjan Procurement Policy (Girdawari / Crop Entry)",
       "description_en": "Khasra crop entry must include an MSP-procured crop in Madhya Pradesh.",
       "source": "land_record",
@@ -45,6 +62,81 @@
     "Aadhaar Card (linked to mobile number & NPCI bank account)",
     "Khasra / B-1 showing active crop sowing (Girdawari)",
     "Bank Passbook"
+  ],
+  "required_documents_hi": [
+    "समग्र आईडी / परिवार आईडी",
+    "आधार कार्ड (मोबाइल व बैंक से जुड़ा)",
+    "फसल गिरदावरी सहित खसरा / B-1",
+    "बैंक पासबुक"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "farmer_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "land_record.landholder_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "district",
+      "label_en": "MP District",
+      "label_hi": "जिला",
+      "source": "land_record.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra number",
+      "label_hi": "खसरा नंबर",
+      "source": "land_record.khasra_number",
+      "required": true,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "crop_details",
+      "label_en": "MSP Crop",
+      "label_hi": "फसल नाम",
+      "source": "land_record.crop_details",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "sown_area_hectares",
+      "label_en": "Cultivated area (hectares)",
+      "label_hi": "बोया क्षेत्रफल (हेक्टेयर)",
+      "source": "computed.normalized_area_hectares",
+      "required": true,
+      "format": "positive_number",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "MP e-Uparjan Portal",
+    "portal_url": "https://mpeuparjan.nic.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Complete Samagra verification, mobile OTP, and mandi slot booking on mpeuparjan.nic.in.",
+    "notes_hi": "mpeuparjan.nic.in पर समग्र सत्यापन, OTP और मंडी स्लॉट बुकिंग पूरी करें।"
+  },
+  "verification_requirements": [
+    "Girdawari crop-area verification mapped to Samagra ID",
+    "NPCI bank account Aadhaar mapping"
   ],
   "csc_verification_notes": [
     "Verify Girdawari crop entry matches Samagra land mapping before seasonal registration closes."

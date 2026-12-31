@@ -95,7 +95,208 @@ export interface MissingAnswers {
   q3: 'yes' | 'no' | 'unknown' | ''
 }
 
-export type EligibilityVerdict = 'eligible' | 'not_eligible' | 'unclear'
+export type EligibilityVerdict =
+  | 'eligible'
+  | 'not_eligible'
+  | 'unclear'
+  | 'ELIGIBLE'
+  | 'INELIGIBLE'
+  | 'NEEDS_INFORMATION'
+  | 'NEEDS_VERIFICATION'
+  | 'PENDING'
+
+export interface OcrLandRecordPayload {
+  document_type: 'Khasra' | 'B-1' | 'Unknown'
+  district?: string | null
+  tehsil?: string | null
+  village?: string | null
+  landholder_name?: string | null
+  father_or_husband_name?: string | null
+  khata_number?: string | null
+  khasra_number?: string | null
+  total_area?: string | null
+  area_unit?: string | null
+  land_share?: string | null
+  land_type?: string | null
+  crop_details?: string | null
+  record_year?: string | null
+  source_document?: string | null
+  extraction_confidence?: number | null
+  field_confidence: Record<string, number>
+  raw_ocr_text?: string | null
+  verification_status: 'not_verified' | 'pending_official_verification'
+}
+
+export interface ExtractionResponsePayload {
+  success: boolean
+  filename: string
+  document_type: string
+  records: OcrLandRecordPayload[]
+  message: string
+}
+
+export interface ApiClauseOutcome {
+  rule_id: string
+  rule_type: 'eligibility' | 'exclusion'
+  clause_ref: string
+  description_en: string
+  outcome: 'PASS' | 'FAIL' | 'UNKNOWN'
+  evidence_source: string
+  reason_en?: string | null
+  reason_hi?: string | null
+}
+
+export interface ApiConflictItem {
+  field: string
+  ocr_value: string
+  registration_value: string
+  prompt_en: string
+  prompt_hi: string
+}
+
+export interface ApiFollowUpQuestion {
+  rule_id: string
+  field: string
+  question_en: string
+  question_hi: string
+}
+
+export interface ApiLowConfidenceField {
+  field: string
+  extracted_value?: string | null
+  confidence: number
+  prompt_en: string
+  prompt_hi: string
+}
+
+export interface ApiSchemeResult {
+  scheme_id: string
+  ui_id: string
+  scheme_name: string
+  scheme_name_hi: string
+  category: string
+  jurisdiction: string
+  benefit: string
+  benefit_hi: string
+  status: 'ELIGIBLE' | 'INELIGIBLE' | 'NEEDS_INFORMATION' | 'NEEDS_VERIFICATION' | 'PENDING'
+  next_recommended_action: string
+  explanation_en: string
+  explanation_hi: string
+  rule_results: ApiClauseOutcome[]
+  matched_clauses: ApiClauseOutcome[]
+  failed_clauses: ApiClauseOutcome[]
+  unknown_clauses: ApiClauseOutcome[]
+  missing_information: string[]
+  conflicting_information: ApiConflictItem[]
+  low_confidence_fields: ApiLowConfidenceField[]
+  follow_up_questions: ApiFollowUpQuestion[]
+  required_documents: string[]
+  required_documents_hi: string[]
+  verification_requirements: string[]
+  csc_checklist: string[]
+}
+
+export interface ApiEligibilityBatchResponse {
+  document_type: string
+  verification_status: string
+  normalized_area_hectares?: number | null
+  overall_confidence?: number | null
+  confidence_threshold: number
+  next_action: string
+  eligible_schemes: string[]
+  ineligible_schemes: string[]
+  schemes_needing_information: string[]
+  schemes_needing_verification: string[]
+  schemes_pending: string[]
+  conflicts: ApiConflictItem[]
+  pending_confirmation_prompts: ApiLowConfidenceField[]
+  pending_follow_up_questions: ApiFollowUpQuestion[]
+  verified_applicant_payload: Record<string, unknown>
+  results: ApiSchemeResult[]
+}
+
+export interface ApiPreparedField {
+  field_key: string
+  label_en: string
+  label_hi: string
+  value?: string | null
+  source: string
+  verification_level: 'user_provided' | 'ocr_confirmed' | 'officially_verified'
+  required: boolean
+  format: string
+  valid: boolean
+  error_en?: string | null
+  error_hi?: string | null
+}
+
+export interface ApiApplicationPrepareResponse {
+  draft_id: string
+  scheme_id: string
+  ui_id: string
+  scheme_name: string
+  scheme_name_hi: string
+  eligibility_status: string
+  ready_to_proceed: boolean
+  fields: ApiPreparedField[]
+  missing_mandatory_fields: string[]
+  format_errors: string[]
+  portal_info: {
+    portal_name?: string
+    portal_url?: string
+    submission_mode?: string
+    otp_required?: boolean
+    official_api_available?: boolean
+    notes_en?: string
+    notes_hi?: string
+  }
+  verification_requirements: string[]
+  message_en: string
+  message_hi: string
+}
+
+export interface ApiPortalWorkflowResponse {
+  draft_id: string
+  scheme_id: string
+  status:
+    | 'DRAFT_PREPARED'
+    | 'PORTAL_OTP_PENDING'
+    | 'OTP_VERIFIED'
+    | 'SUBMITTED'
+    | 'PENDING'
+    | 'MANUAL_PORTAL_REQUIRED'
+    | 'FAILED'
+  otp_verified: boolean
+  is_simulated_portal: boolean
+  portal_url: string
+  application_reference?: string | null
+  expires_in_seconds?: number | null
+  message_en: string
+  message_hi: string
+}
+
+export interface ApiSchemeCatalogItem {
+  scheme_id: string
+  ui_id: string
+  scheme_name: string
+  scheme_name_hi: string
+  category: 'farming' | 'business'
+  jurisdiction: string
+  description_en: string
+  description_hi: string
+  benefit: string
+  benefit_hi: string
+  applicant_criteria_en: string
+  applicant_criteria_hi: string
+  requires_land_record: boolean
+  required_fields: string[]
+  required_documents: string[]
+  required_documents_hi: string[]
+  application_portal: {
+    portal_name?: string
+    portal_url?: string
+  }
+  verification_requirements: string[]
+}
 
 export interface ApplicationRecord {
   id: string
@@ -127,6 +328,19 @@ export interface DraftState {
   extracted: ExtractedDocDetails
   missingAnswers: MissingAnswers
   verdict: EligibilityVerdict | ''
+  ocrRecord: OcrLandRecordPayload | null
+  ocrConfirmedFields: string[]
+  ocrFieldOverrides: Record<string, string>
+  conflictResolutions: Array<{
+    field: string
+    resolution: 'use_ocr' | 'use_registration' | 'custom'
+    custom_value?: string
+  }>
+  voiceAnswersByField: Record<string, 'yes' | 'no' | 'not_sure' | string>
+  voiceAnswerSources: Record<string, 'voice' | 'button' | 'text'>
+  batchEligibility: ApiEligibilityBatchResponse | null
+  preparedApplication: ApiApplicationPrepareResponse | null
+  portalStatus: ApiPortalWorkflowResponse | null
   applications: ApplicationRecord[]
   speakingSpeed: SpeakingSpeed
   textSize: TextSize

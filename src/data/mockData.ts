@@ -1,4 +1,10 @@
-import type { DocKey, DraftState, ErrorCode, ExtractedDocDetails } from '../types'
+import type {
+  DocKey,
+  DraftState,
+  ErrorCode,
+  ExtractedDocDetails,
+  ExtractionResponsePayload,
+} from '../types'
 
 export interface SchemeQuestion {
   key: 'q1' | 'q2' | 'q3'
@@ -411,6 +417,43 @@ export const SAMPLE_EXTRACTED: ExtractedDocDetails = {
   confirmedFields: [],
 }
 
+export const SAMPLE_OCR_EXTRACTION: ExtractionResponsePayload = {
+  success: true,
+  filename: 'khasra_sample_mp.pdf',
+  document_type: 'Khasra',
+  records: [
+    {
+      document_type: 'Khasra',
+      district: 'सीहोर (Sehore)',
+      tehsil: 'आष्टा (Ashta)',
+      village: 'अमलाहा (Amlaha)',
+      landholder_name: 'आशा पटेल (Asha Patel)',
+      father_or_husband_name: 'रामप्रसाद पटेल',
+      khata_number: '104',
+      khasra_number: '142/2',
+      total_area: '1.25',
+      area_unit: 'hectare',
+      land_share: '1',
+      land_type: 'कृषि सिंचित (Agricultural)',
+      crop_details: 'गेहूँ, सोयाबीन (Wheat, Soybean)',
+      record_year: '2025-26',
+      source_document: 'khasra_sample_mp.pdf',
+      extraction_confidence: 0.89,
+      field_confidence: {
+        district: 0.94,
+        village: 0.91,
+        landholder_name: 0.93,
+        khasra_number: 0.92,
+        total_area: 0.78,
+        land_type: 0.90,
+        crop_details: 0.88,
+      },
+      verification_status: 'not_verified',
+    },
+  ],
+  message: 'Sample OCR extraction matching Teammate 1 ExtractionResponse schema.',
+}
+
 export function createInitialDraft(): DraftState {
   return {
     lang: 'hi',
@@ -442,6 +485,15 @@ export function createInitialDraft(): DraftState {
     extracted: { ...SAMPLE_EXTRACTED, uncertainFields: ['landArea'], confirmedFields: [] },
     missingAnswers: { q1: '', q2: '', q3: '' },
     verdict: '',
+    ocrRecord: null,
+    ocrConfirmedFields: [],
+    ocrFieldOverrides: {},
+    conflictResolutions: [],
+    voiceAnswersByField: {},
+    voiceAnswerSources: {},
+    batchEligibility: null,
+    preparedApplication: null,
+    portalStatus: null,
     applications: [],
     speakingSpeed: 'normal',
     textSize: 'normal',

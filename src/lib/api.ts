@@ -1,0 +1,183 @@
+import type {
+  ApiApplicationPrepareResponse,
+  ApiEligibilityBatchResponse,
+  ApiPortalWorkflowResponse,
+  ApiSchemeCatalogItem,
+  ApiSchemeResult,
+  DraftState,
+  ExtractionResponsePayload,
+} from '../types'
+
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+).replace(/\/$/, '')
+
+async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  })
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`
+    try {
+      const errBody = (await res.json()) as { detail?: unknown }
+      if (typeof errBody.detail === 'string') {
+        detail = errBody.detail
+      } else if (errBody.detail && typeof errBody.detail === 'object') {
+        detail = JSON.stringify(errBody.detail)
+      }
+    } catch {
+      // Ignore parse failure
+    }
+    throw new Error(detail)
+  }
+  return (await res.json()) as T
+}
+
+export function buildEligibilityRequestPayload(draft: DraftState, schemeIds?: string[]) {
+  const voiceEntries: Record<string, unknown> = {}
+  for (const [k, val] of Object.entries(draft.voiceAnswersByField)) {
+    if (val === 'yes') voiceEntries[k] = true
+    else if (val === 'no') voiceEntries[k] = false
+    else if (val === 'not_sure') voiceEntries[k] = 'not_sure'
+    else voiceEntries[k] = val
+  }
+
+  return {
+    land_record: draft.ocrRecord,
+    registration_profile: {
+      full_name: draft.farmer.fullName || null,
+      mobile: draft.phone || null,
+      state: draft.farmer.state || null,
+      district: draft.farmer.district || null,
+      tehsil: draft.farmer.tehsil || null,
+      village: draft.farmer.village || null,
+      pincode: draft.farmer.pincode || null,
+      ownership: draft.farmer.ownership || null,
+      area: draft.farmer.area || null,
+      unit: draft.farmer.unit || null,
+      is_non_farmer: draft.farmer.isNonFarmer,
+    },
+    voice_responses: {
+      ...voiceEntries,
+      answer_sources: draft.voiceAnswerSources,
+      extra: voiceEntries,
+    },
+    confirmed_fields: draft.ocrConfirmedFields,
+    field_overrides: draft.ocrFieldOverrides,
+    conflict_resolutions: draft.conflictResolutions,
+    officially_verified_fields: [],
+    confidence_retry_exhausted: false,
+    scheme_ids: schemeIds ?? null,
+    spoken_query: draft.spokenQuery || null,
+  }
+}
+
+export async function fetchSchemeCatalog(): Promise<ApiSchemeCatalogItem[]> {
+  const data = await apiJson<{ count: number; schemes: ApiSchemeCatalogItem[] }>(
+    '/eligibility/schemes',
+  )
+  return data.schemes
+}
+
+export async function evaluateAllSchemes(
+  draft: DraftState,
+  schemeIds?: string[],
+): Promise<ApiEligibilityBatchResponse> {
+  return apiJson<ApiEligibilityBatchResponse>('/eligibility/check', {
+    method: 'POST',
+    body: JSON.stringify(buildEligibilityRequestPayload(draft, schemeIds)),
+  })
+}
+
+export async function evaluateSingleScheme(
+  draft: DraftState,
+  schemeId: string,
+): Promise<ApiSchemeResult> {
+  return apiJson<ApiSchemeResult>(`/eligibility/check/${encodeURIComponent(schemeId)}`, {
+    method: 'POST',
+    body: JSON.stringify(buildEligibilityRequestPayload(draft, [schemeId])),
+  })
+}
+
+export async function checkFromOcrResponse(
+  extraction: ExtractionResponsePayload,
+  draft: DraftState,
+): Promise<ApiEligibilityBatchResponse> {
+  const base = buildEligibilityRequestPayload(draft)
+  return apiJson<ApiEligibilityBatchResponse>('/eligibility/check-from-ocr', {
+    method: 'POST',
+    body: JSON.stringify({
+      extraction,
+      record_index: 0,
+      registration_profile: base.registration_profile,
+      voice_responses: base.voice_responses,
+      confirmed_fields: base.confirmed_fields,
+      field_overrides: base.field_overrides,
+      conflict_resolutions: base.conflict_resolutions,
+      scheme_ids: base.scheme_ids,
+      spoken_query: base.spoken_query,
+    }),
+  })
+}
+
+export async function prepareSchemeApplication(
+  schemeId: string,
+  draft: DraftState,
+): Promise<ApiApplicationPrepareResponse> {
+  return apiJson<ApiApplicationPrepareResponse>('/applications/prepare', {
+    method: 'POST',
+    body: JSON.stringify({
+      scheme_id: schemeId,
+      eligibility_request: buildEligibilityRequestPayload(draft, [schemeId]),
+    }),
+  })
+}
+
+export async function requestGovernmentPortalOtp(
+  draftId: string,
+  mobileNumber: string,
+  simulatePortalUnavailable = false,
+): Promise<ApiPortalWorkflowResponse> {
+  return apiJson<ApiPortalWorkflowResponse>('/portal/otp/request', {
+    method: 'POST',
+    body: JSON.stringify({
+      draft_id: draftId,
+      mobile_number: mobileNumber,
+      simulate_portal_unavailable: simulatePortalUnavailable,
+    }),
+  })
+}
+
+export async function verifyGovernmentPortalOtp(
+  draftId: string,
+  otpCode: string,
+): Promise<ApiPortalWorkflowResponse> {
+  return apiJson<ApiPortalWorkflowResponse>('/portal/otp/verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      draft_id: draftId,
+      otp_code: otpCode,
+    }),
+  })
+}
+
+export async function submitGovernmentApplication(params: {
+  draftId: string
+  applicantConfirmed: boolean
+  submissionChannel: 'assisted_manual_confirm' | 'sandbox_simulation'
+  manualPortalReference?: string
+}): Promise<ApiPortalWorkflowResponse> {
+  return apiJson<ApiPortalWorkflowResponse>('/portal/submit', {
+    method: 'POST',
+    body: JSON.stringify({
+      draft_id: params.draftId,
+      applicant_confirmed: params.applicantConfirmed,
+      submission_channel: params.submissionChannel,
+      manual_portal_reference: params.manualPortalReference || null,
+    }),
+  })
+}

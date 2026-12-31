@@ -3,12 +3,12 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api.routes import router as eligibility_router
+from .api.routes import app_router, router as eligibility_router
 
 app = FastAPI(
-    title="VaniNyaya Eligibility Engine",
-    description="Deterministic rule-based welfare eligibility verification for MP farmers.",
-    version="0.2.0",
+    title="VaniNyaya Eligibility & Application Workflow API",
+    description="Deterministic rule-based welfare eligibility, application prep, and portal OTP workflow.",
+    version="0.3.0",
 )
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:8443")
@@ -25,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(eligibility_router)
+app.include_router(app_router)
 
 
 @app.get("/health")

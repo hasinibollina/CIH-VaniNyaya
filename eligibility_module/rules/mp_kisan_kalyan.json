@@ -1,13 +1,31 @@
 {
   "scheme_id": "MP_KISAN_KALYAN",
+  "ui_id": "mp-kisan-kalyan",
   "scheme_name": "Mukhyamantri Kisan Kalyan Yojana (Madhya Pradesh)",
   "scheme_name_hi": "मुख्यमंत्री किसान कल्याण योजना (मध्य प्रदेश)",
+  "category": "farming",
   "jurisdiction": "Madhya Pradesh",
+  "description_en": "Madhya Pradesh state top-up income assistance of ₹6,000/year for farmers registered under PM-KISAN.",
+  "description_hi": "पीएम-किसान में पंजीकृत मध्य प्रदेश के किसानों के लिए ₹6,000 प्रति वर्ष की अतिरिक्त राज्य सहायता।",
   "benefit": "Additional ₹6,000 per year in 3 equal installments of ₹2,000 (₹12,000/year combined with PM-KISAN)",
+  "benefit_hi": "पीएम-किसान के अतिरिक्त ₹6,000 प्रति वर्ष (कुल ₹12,000/वर्ष)",
+  "applicant_criteria_en": "Permanent farmers owning cultivable agricultural land in Madhya Pradesh with active PM-KISAN registration and e-KYC.",
+  "applicant_criteria_hi": "मध्य प्रदेश में कृषि भूमि वाले किसान जिनका पीएम-किसान पंजीकरण और ई-केवाईसी पूरा है।",
   "min_confidence": 0.85,
+  "requires_land_record": true,
+  "required_fields": [
+    "district",
+    "total_area",
+    "land_type",
+    "has_pm_kisan_registration",
+    "pm_kisan_ekyc_done",
+    "paid_income_tax_last_year",
+    "is_institutional_landholder"
+  ],
   "rules": [
     {
       "rule_id": "MMKKY-01",
+      "rule_type": "eligibility",
       "clause_ref": "MP Revenue Dept MMKKY Guidelines (MP Jurisdiction)",
       "description_en": "Land must be located in a Madhya Pradesh district.",
       "source": "land_record",
@@ -19,6 +37,7 @@
     },
     {
       "rule_id": "MMKKY-02",
+      "rule_type": "eligibility",
       "clause_ref": "MP Revenue Dept MMKKY Guidelines (Cultivable Landholding)",
       "description_en": "Applicant must hold cultivable agricultural land with valid Khasra/Khata and area > 0.",
       "all_of": [
@@ -30,6 +49,7 @@
     },
     {
       "rule_id": "MMKKY-03",
+      "rule_type": "eligibility",
       "clause_ref": "MP MMKKY Mandatory PM-KISAN Linkage",
       "description_en": "Farmer must be registered under PM-KISAN with completed e-KYC.",
       "all_of": [
@@ -55,6 +75,7 @@
     },
     {
       "rule_id": "MMKKY-04",
+      "rule_type": "exclusion",
       "clause_ref": "MP MMKKY Exclusion Parity with PM-KISAN",
       "description_en": "Farmer must not fall under income tax or institutional exclusion categories.",
       "all_of": [
@@ -84,6 +105,81 @@
     "MP Khasra and B-1 (Khatauni)",
     "Samagra ID (Aadhaar e-KYC linked)",
     "Aadhaar Card & Aadhaar-seeded Bank Passbook"
+  ],
+  "required_documents_hi": [
+    "पीएम-किसान पंजीकरण संख्या",
+    "मध्य प्रदेश खसरा और B-1 (खतौनी)",
+    "समग्र आईडी (आधार ई-केवाईसी से जुड़ी)",
+    "आधार कार्ड और आधार से जुड़ा बैंक पासबुक"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "farmer_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "land_record.landholder_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "district",
+      "label_en": "MP District",
+      "label_hi": "जिला",
+      "source": "land_record.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "village",
+      "label_en": "Village",
+      "label_hi": "गाँव",
+      "source": "land_record.village",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra number",
+      "label_hi": "खसरा नंबर",
+      "source": "land_record.khasra_number",
+      "required": true,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "land_area_hectares",
+      "label_en": "Land area (hectares)",
+      "label_hi": "भूमि क्षेत्र (हेक्टेयर)",
+      "source": "computed.normalized_area_hectares",
+      "required": true,
+      "format": "positive_number",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "MP SAARA Portal",
+    "portal_url": "https://saara.mp.gov.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Patwari SAARA verification and Samagra e-KYC happen via MP SAARA / CSC.",
+    "notes_hi": "एमपी सारा पोर्टल पर पटवारी सत्यापन और समग्र ई-केवाईसी पूरा करें।"
+  },
+  "verification_requirements": [
+    "Patwari verification on MP SAARA portal (saara.mp.gov.in)",
+    "Active PM-KISAN & Samagra e-KYC linkage"
   ],
   "csc_verification_notes": [
     "Patwari verification on MP SAARA portal (saara.mp.gov.in) is required to finalize beneficiary approval."

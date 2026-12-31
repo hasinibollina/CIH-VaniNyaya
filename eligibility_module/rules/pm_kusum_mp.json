@@ -1,13 +1,30 @@
 {
   "scheme_id": "PM_KUSUM_MP",
+  "ui_id": "pm-kusum-mp",
   "scheme_name": "PM-KUSUM Solar Pump (MP Krishak Mitra Surya Yojana)",
   "scheme_name_hi": "पीएम-कुसुम सोलर पंप (मध्य प्रदेश कृषक मित्र सूर्य योजना)",
+  "category": "farming",
   "jurisdiction": "Madhya Pradesh",
+  "description_en": "Subsidized off-grid solar agricultural water pumps (3 HP–7.5 HP) in Madhya Pradesh via MPUVNL.",
+  "description_hi": "मध्य प्रदेश में खेत की सिंचाई के लिए सब्सिडी पर सोलर पंप (3 HP से 7.5 HP)।",
   "benefit": "Up to 90% subsidy (Central + MP State) on standalone solar water pumps (3 HP to 7.5 HP) via MPUVNL",
+  "benefit_hi": "सोलर सिंचाई पंप पर 90% तक सरकारी सब्सिडी",
+  "applicant_criteria_en": "Farmers holding cultivable land in Madhya Pradesh with an existing irrigation water source (borewell/open well).",
+  "applicant_criteria_hi": "मध्य प्रदेश में कृषि योग्य भूमि और खेत में सिंचाई हेतु बोरवेल/कुएं वाले किसान।",
   "min_confidence": 0.85,
+  "requires_land_record": true,
+  "required_fields": [
+    "district",
+    "khasra_number",
+    "total_area",
+    "land_type",
+    "has_irrigation_water_source",
+    "farmer_category"
+  ],
   "rules": [
     {
       "rule_id": "KUSUM-01",
+      "rule_type": "eligibility",
       "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (MP Location)",
       "description_en": "Land must be located in Madhya Pradesh.",
       "source": "land_record",
@@ -19,6 +36,7 @@
     },
     {
       "rule_id": "KUSUM-02",
+      "rule_type": "eligibility",
       "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Cultivable Land)",
       "description_en": "Applicant must have cultivable agricultural land with valid Khasra and positive area.",
       "all_of": [
@@ -31,6 +49,7 @@
     },
     {
       "rule_id": "KUSUM-03",
+      "rule_type": "eligibility",
       "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Irrigation Water Source)",
       "description_en": "Farm must have an existing irrigation water source (borewell/open well).",
       "source": "voice_qa",
@@ -44,6 +63,7 @@
     },
     {
       "rule_id": "KUSUM-04",
+      "rule_type": "eligibility",
       "clause_ref": "MPUVNL PM-KUSUM Component-B Guidelines (Landowner / Tenant Consent)",
       "description_en": "Owner or tenant farmer (with consent) is eligible.",
       "source": "voice_qa",
@@ -62,6 +82,72 @@
     "Passport-size Photo & Active Mobile Number",
     "Bank Passbook",
     "Notarized Landowner Consent Letter (if tenant/shared land)"
+  ],
+  "required_documents_hi": [
+    "आधार कार्ड",
+    "मध्य प्रदेश खसरा / B-1 और नक्शा",
+    "फोटो व सक्रिय मोबाइल नंबर",
+    "बैंक पासबुक",
+    "भूमिस्वामी सहमति पत्र (किरायेदार होने पर)"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "farmer_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "land_record.landholder_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "district",
+      "label_en": "MP District",
+      "label_hi": "जिला",
+      "source": "land_record.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra number",
+      "label_hi": "खसरा नंबर",
+      "source": "land_record.khasra_number",
+      "required": true,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "land_area_hectares",
+      "label_en": "Land area (hectares)",
+      "label_hi": "भूमि क्षेत्र (हेक्टेयर)",
+      "source": "computed.normalized_area_hectares",
+      "required": true,
+      "format": "positive_number",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "MPUVNL Kusum Portal",
+    "portal_url": "https://cmsolarpump.mp.gov.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Complete MPUVNL OTP registration and 10% farmer share deposit on cmsolarpump.mp.gov.in.",
+    "notes_hi": "cmsolarpump.mp.gov.in पर OTP पंजीकरण और किसान अंशदान प्रक्रिया पूरी करें।"
+  },
+  "verification_requirements": [
+    "MPUVNL site & irrigation water-source physical verification"
   ],
   "csc_verification_notes": [
     "MPUVNL application requires farmer contribution (~10%) and physical water-source verification."

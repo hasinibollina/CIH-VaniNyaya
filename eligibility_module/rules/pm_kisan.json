@@ -1,13 +1,34 @@
 {
   "scheme_id": "PM_KISAN",
+  "ui_id": "pm-kisan",
   "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
   "scheme_name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+  "category": "farming",
   "jurisdiction": "Central",
+  "description_en": "Direct income support of ₹6,000 per year for eligible landholding farmer families.",
+  "description_hi": "पात्र भूमिधारक किसान परिवारों को हर साल ₹6,000 की सीधी आय सहायता।",
   "benefit": "₹6,000 per year in 3 equal installments of ₹2,000 via DBT",
+  "benefit_hi": "हर साल ₹6,000 तीन किस्तों में सीधे बैंक खाते में",
+  "applicant_criteria_en": "Landholding farmer families with cultivable agricultural land not in institutional, income-tax, or higher government-service exclusions.",
+  "applicant_criteria_hi": "वे भूमिधारक किसान परिवार जिनके नाम कृषि योग्य भूमि है और जो आयकर या सरकारी सेवा अपवर्जन श्रेणी में नहीं आते।",
   "min_confidence": 0.85,
+  "requires_land_record": true,
+  "required_fields": [
+    "khasra_number",
+    "total_area",
+    "land_type",
+    "is_institutional_landholder",
+    "paid_income_tax_last_year",
+    "is_govt_or_pse_employee",
+    "monthly_pension",
+    "holds_constitutional_or_political_post",
+    "is_registered_professional",
+    "is_nri"
+  ],
   "rules": [
     {
       "rule_id": "PMK-01",
+      "rule_type": "eligibility",
       "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Landholding Record)",
       "description_en": "Applicant must have a valid Khasra or Khata number on land records.",
       "any_of": [
@@ -19,6 +40,7 @@
     },
     {
       "rule_id": "PMK-02",
+      "rule_type": "eligibility",
       "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Area)",
       "description_en": "Total land area must be greater than zero.",
       "source": "land_record",
@@ -30,6 +52,7 @@
     },
     {
       "rule_id": "PMK-03",
+      "rule_type": "eligibility",
       "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Type)",
       "description_en": "Land must be classified as cultivable agricultural land.",
       "all_of": [
@@ -51,6 +74,7 @@
     },
     {
       "rule_id": "PMK-04",
+      "rule_type": "exclusion",
       "clause_ref": "PM-KISAN Exclusion Criteria Clause (a) (Institutional Landholders)",
       "description_en": "Institutional landholders are excluded.",
       "source": "voice_qa",
@@ -64,6 +88,7 @@
     },
     {
       "rule_id": "PMK-05",
+      "rule_type": "exclusion",
       "clause_ref": "PM-KISAN Exclusion Criteria Clause (e) (Income Tax Payers)",
       "description_en": "Persons who paid income tax in the last assessment year are excluded.",
       "source": "voice_qa",
@@ -77,6 +102,7 @@
     },
     {
       "rule_id": "PMK-06",
+      "rule_type": "exclusion",
       "clause_ref": "PM-KISAN Exclusion Criteria Clause (c) (Govt/PSE Employees except Group D)",
       "description_en": "Serving or retired Govt/PSE employees are excluded unless Group D/Class IV/MTS.",
       "any_of": [
@@ -102,6 +128,7 @@
     },
     {
       "rule_id": "PMK-07",
+      "rule_type": "exclusion",
       "clause_ref": "PM-KISAN Exclusion Criteria Clause (d) (Pension >= Rs 10,000)",
       "description_en": "Superannuated pensioners with monthly pension >= Rs 10,000 are excluded unless Group D/MTS.",
       "any_of": [
@@ -127,6 +154,7 @@
     },
     {
       "rule_id": "PMK-08",
+      "rule_type": "exclusion",
       "clause_ref": "PM-KISAN Exclusion Criteria Clauses (b), (f) & NRI Rule",
       "description_en": "Holders of constitutional/elected political posts, registered practicing professionals, and NRIs are excluded.",
       "all_of": [
@@ -163,6 +191,89 @@
     "MP Khasra / B-1 Land Record",
     "Aadhaar Card (with active e-KYC)",
     "Aadhaar-seeded Bank Passbook (DBT enabled)"
+  ],
+  "required_documents_hi": [
+    "मध्य प्रदेश खसरा / B-1 भूमि अभिलेख",
+    "आधार कार्ड (e-KYC पूर्ण)",
+    "आधार से जुड़ा बैंक पासबुक (DBT सक्रिय)"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "farmer_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "land_record.landholder_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "label_en": "Father / Husband name",
+      "label_hi": "पिता / पति का नाम",
+      "source": "land_record.father_or_husband_name",
+      "required": false,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "district",
+      "label_en": "District",
+      "label_hi": "जिला",
+      "source": "land_record.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "village",
+      "label_en": "Village / Address",
+      "label_hi": "गाँव / पता",
+      "source": "land_record.village",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra / Survey number",
+      "label_hi": "खसरा / सर्वे नंबर",
+      "source": "land_record.khasra_number",
+      "required": true,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "land_area_hectares",
+      "label_en": "Cultivable area (hectares)",
+      "label_hi": "कृषि भूमि क्षेत्र (हेक्टेयर)",
+      "source": "computed.normalized_area_hectares",
+      "required": true,
+      "format": "positive_number",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Verified mobile number",
+      "label_hi": "सत्यापित मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "PM-KISAN Official Farmer Corner",
+    "portal_url": "https://pmkisan.gov.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Complete Aadhaar e-KYC OTP and CAPTCHA on the official PM-KISAN portal.",
+    "notes_hi": "आधिकारिक पीएम-किसान पोर्टल पर आधार OTP और CAPTCHA स्वयं दर्ज करें।"
+  },
+  "verification_requirements": [
+    "MP Bhulekh / Patwari land ownership verification",
+    "Aadhaar e-KYC and NPCI bank DBT seeding check"
   ],
   "csc_verification_notes": [
     "Verify land ownership mutation and joint-share split on MP Bhulekh / Patwari record if land_share is fractional."

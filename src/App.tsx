@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createInitialDraft, SAMPLE_EXTRACTED, SCHEMES } from './data/mockData'
+import { createInitialDraft, SAMPLE_OCR_EXTRACTION, SCHEMES } from './data/mockData'
+import {
+  evaluateAllSchemes,
+  evaluateSingleScheme,
+  fetchSchemeCatalog,
+} from './lib/api'
 import { clearDraft, loadDraft, saveDraft } from './lib/db'
 import { speakText, stopSpeaking } from './lib/speech'
 import { supabase } from './lib/supabase'
@@ -45,10 +50,12 @@ import {
   SettingsScreen,
 } from './screens/OtherScreens'
 import type {
+  ApiSchemeCatalogItem,
+  ApiSchemeResult,
   ApplicationRecord,
   DocKey,
   DraftState,
-  EligibilityVerdict,
+  ExtractionResponsePayload,
   Lang,
   ScreenId,
   UploadedDocMeta,
@@ -91,7 +98,7 @@ const BACK_MAP: Partial<Record<ScreenId, ScreenId>> = {
   checking: 'missing-info',
   result: 'schemes',
   'form-filling': 'result',
-  'portal-gate': 'result',
+  'portal-gate': 'form-filling',
   finished: 'home',
   applications: 'home',
   settings: 'help',
@@ -104,11 +111,12 @@ export default function App() {
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   )
   const [otpDemoMode, setOtpDemoMode] = useState(true)
-  const [schemeFilterIds, setSchemeFilterIds] = useState<string[]>(
-    SCHEMES.map((s) => s.id),
-  )
+  const [catalog, setCatalog] = useState<ApiSchemeCatalogItem[]>([])
+  const [catalogError, setCatalogError] = useState<string | null>(null)
+  const [schemeFilterIds, setSchemeFilterIds] = useState<string[]>([])
+  const [checkingSchemeId, setCheckingSchemeId] = useState<string | null>(null)
+  const [checkError, setCheckError] = useState<string | null>(null)
 
-  // In-memory only: never persisted to IndexedDB
   const [tempDocMeta, setTempDocMeta] = useState<UploadedDocMeta>({
     docKey: 'khasra',
     fileName: 'sample-khasra.jpg',
@@ -128,12 +136,25 @@ export default function App() {
     [lang],
   )
 
+  const loadCatalog = useCallback(async () => {
+    setCatalogError(null)
+    try {
+      const items = await fetchSchemeCatalog()
+      setCatalog(items)
+    } catch (err) {
+      setCatalogError(
+        err instanceof Error ? err.message : 'Unable to reach eligibility backend.',
+      )
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
+    void loadCatalog()
     void loadDraft().then((saved) => {
       if (!active) return
       if (saved) {
-        setDraft(saved)
+        setDraft((prev) => ({ ...prev, ...saved }))
       }
       setHydrated(true)
     })
@@ -142,18 +163,16 @@ export default function App() {
         setDraft((d) => ({ ...d, isSignedIn: true }))
       }
     })
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session) {
-          setDraft((d) => ({ ...d, isSignedIn: true }))
-        }
-      },
-    )
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        setDraft((d) => ({ ...d, isSignedIn: true }))
+      }
+    })
     return () => {
       active = false
       authListener.subscription.unsubscribe()
     }
-  }, [])
+  }, [loadCatalog])
 
   useEffect(() => {
     if (!hydrated) return
@@ -215,7 +234,6 @@ export default function App() {
     stepLabelEn: string,
     status: ApplicationRecord['status'] = 'incomplete',
   ): ApplicationRecord[] {
-    const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
     const existing = d.applications.filter((a) => a.schemeId !== schemeId)
     const record: ApplicationRecord = {
       id: `app-${schemeId}`,
@@ -225,38 +243,119 @@ export default function App() {
       stepLabelHi,
       stepLabelEn,
       resumeScreen,
-      detailsSummaryHi: `${scheme.docsSummaryHi} · ${stepLabelHi}`,
-      detailsSummaryEn: `${scheme.docsSummaryEn} · ${stepLabelEn}`,
+      detailsSummaryHi: stepLabelHi,
+      detailsSummaryEn: stepLabelEn,
     }
     return [record, ...existing]
   }
 
+  async function runBatchEvaluation(
+    overrideDraft?: DraftState,
+    targetSchemeIds?: string[],
+  ) {
+    const activeDraft = overrideDraft ?? draft
+    setCheckError(null)
+    const res = await evaluateAllSchemes(activeDraft, targetSchemeIds)
+    setDraft((d) => ({
+      ...d,
+      batchEligibility: res,
+    }))
+    return res
+  }
+
+  async function handleSchemeCheckClick(schemeId: string) {
+    setCheckingSchemeId(schemeId)
+    setCheckError(null)
+    try {
+      const batch = await evaluateAllSchemes(draft)
+      const selected = batch.results.find(
+        (r) => r.scheme_id === schemeId || r.ui_id === schemeId,
+      )
+      setDraft((d) => ({
+        ...d,
+        selectedSchemeId: selected?.scheme_id ?? schemeId,
+        batchEligibility: batch,
+        verdict: selected?.status ?? '',
+      }))
+      if (!selected) {
+        navigate('result')
+        return
+      }
+      if (selected.status === 'NEEDS_VERIFICATION' && !draft.ocrRecord && selected.missing_information.some((m) => m.includes('khasra') || m.includes('total_area'))) {
+        navigate('choose-doc', { selectedSchemeId: selected.scheme_id, batchEligibility: batch })
+      } else if (
+        selected.conflicting_information.length > 0 ||
+        selected.low_confidence_fields.length > 0
+      ) {
+        navigate('confirm-details', { selectedSchemeId: selected.scheme_id, batchEligibility: batch })
+      } else if (selected.follow_up_questions.length > 0) {
+        navigate('missing-info', { selectedSchemeId: selected.scheme_id, batchEligibility: batch })
+      } else {
+        navigate('result', { selectedSchemeId: selected.scheme_id, batchEligibility: batch, verdict: selected.status })
+      }
+    } catch (err) {
+      setCheckError(err instanceof Error ? err.message : 'Eligibility check failed.')
+      navigate('checking', { selectedSchemeId: schemeId })
+    } finally {
+      setCheckingSchemeId(null)
+    }
+  }
+
+  async function handleCheckingScreenRun() {
+    setCheckError(null)
+    try {
+      const batch = await evaluateAllSchemes(draft)
+      const selected =
+        batch.results.find(
+          (r) => r.scheme_id === draft.selectedSchemeId || r.ui_id === draft.selectedSchemeId,
+        ) ?? batch.results[0]
+      const nextApps = selected
+        ? upsertIncompleteApp(
+            draft,
+            selected.scheme_id,
+            'result',
+            selected.status === 'ELIGIBLE' ? 'पात्र — आवेदन करें' : selected.status,
+            selected.status === 'ELIGIBLE' ? 'Eligible — apply' : selected.status,
+            selected.status === 'NEEDS_VERIFICATION' ? 'needs_help' : 'incomplete',
+          )
+        : draft.applications
+      navigate('result', {
+        batchEligibility: batch,
+        selectedSchemeId: selected?.scheme_id ?? draft.selectedSchemeId,
+        verdict: selected?.status ?? '',
+        applications: nextApps,
+      })
+    } catch (err) {
+      setCheckError(err instanceof Error ? err.message : 'Rule engine unreachable.')
+    }
+  }
+
   function handleSpeakScreen() {
     const titles: Record<ScreenId, [string, string]> = {
-      language: ['अपनी भाषा चुनें। हिंदी या अंग्रेज़ी दबाएँ।', 'Choose your language. Tap Hindi or English.'],
-      intro: ['ऐप कैसे इस्तेमाल करें। माइक दबाकर बोलें या विकल्प चुनें।', 'How to use this app. Tap the mic to speak or tap options.'],
-      mobile: ['अपना 10 अंकों का मोबाइल नंबर डालें और OTP भेजें।', 'Enter your 10 digit mobile number and send OTP.'],
-      otp: ['आपके नंबर पर आया 6 अंकों का OTP डालें और पुष्टि करें।', 'Enter the 6 digit OTP sent to your number and verify.'],
-      consent: ['आपकी अनुमति और गोपनीयता। आगे बढ़ने के लिए हाँ, मैं सहमत हूँ दबाएँ।', 'Your consent and privacy. Tap Yes I agree to continue.'],
-      registration: ['किसान पंजीकरण। अपनी जानकारी भरें या मैं किसान नहीं हूँ दबाएँ।', 'Farmer registration. Fill your details or tap I am not a farmer.'],
-      home: ['नमस्ते। बोलकर पूछें या नीचे खेती, छोटा कारोबार या मदद चुनें।', 'Hello. Ask by speaking or choose Farming, Small business, or Help below.'],
-      listening: ['बोलकर अपनी ज़रूरत बताएँ या नीचे से चुनें।', 'Speak your need or choose an option below.'],
-      schemes: ['आपके लिए योजनाएँ। पात्रता जाँचने के लिए बटन दबाएँ।', 'Schemes for you. Tap Check eligibility to continue.'],
-      'not-supported': ['इस काम में हम अभी मदद नहीं कर सकते। उपलब्ध योजनाएँ देखें।', 'We cannot help with this request yet. View supported schemes below.'],
+      language: ['अपनी भाषा चुनें। हिंदी या अंग्रेज़ी दबाएँ।', 'Choose your language.'],
+      intro: ['ऐप कैसे इस्तेमाल करें।', 'How to use this app.'],
+      mobile: ['अपना 10 अंकों का मोबाइल नंबर डालें।', 'Enter your 10-digit mobile number.'],
+      otp: ['आपके नंबर पर आया 6 अंकों का OTP डालें।', 'Enter the 6-digit OTP.'],
+      consent: ['आपकी अनुमति और गोपनीयता।', 'Your consent and privacy.'],
+      registration: ['किसान पंजीकरण। अपनी जानकारी भरें।', 'Farmer registration.'],
+      home: ['नमस्ते। बोलकर पूछें या खेती, छोटा कारोबार या मदद चुनें।', 'Hello. Ask by speaking or choose a category.'],
+      listening: ['बोलकर अपनी ज़रूरत बताएँ।', 'Speak your need.'],
+      schemes: ['आपके लिए योजनाएँ। पात्रता जाँचने के लिए बटन दबाएँ।', 'Schemes for you. Tap Check eligibility.'],
+      'not-supported': ['उपलब्ध योजनाएँ देखें।', 'View supported schemes.'],
       'choose-doc': ['अपना खसरा या B-1 कागज़ चुनें।', 'Choose your Khasra or B-1 document.'],
-      'add-doc': ['कागज़ की साफ़ फ़ोटो लें या फ़ोन से चुनें।', 'Take a clear photo or choose a file from your phone.'],
-      'preview-doc': ['अपना कागज़ जाँचें। साफ़ हो तो यही भेजें दबाएँ।', 'Check your document. If clear, tap Send this.'],
-      'upload-doc': ['आपका कागज़ भेजा और पढ़ा जा रहा है।', 'Your document is being sent and read.'],
-      'confirm-details': ['कागज़ से मिली जानकारी जाँचें। पीले हिस्से पर विशेष ध्यान दें।', 'Check the details read from your paper. Pay attention to yellow boxes.'],
-      'missing-info': ['योजना की जाँच के लिए सवाल का जवाब दें।', 'Answer the question to check eligibility.'],
-      checking: ['नियमों से आपकी जानकारी की जाँच हो रही है।', 'Checking your details against scheme rules.'],
+      'add-doc': ['कागज़ की फ़ोटो लें या OCR JSON लोड करें।', 'Take a photo or load OCR JSON.'],
+      'preview-doc': ['अपना कागज़ जाँचें।', 'Check your document.'],
+      'upload-doc': ['आपका कागज़ पढ़ा जा रहा है।', 'Reading your document.'],
+      'confirm-details': ['कागज़ और पंजीकरण की जानकारी की पुष्टि करें।', 'Confirm extracted details and resolve conflicts.'],
+      'missing-info': ['योजना की जाँच के लिए सवाल का जवाब दें।', 'Answer follow-up questions.'],
+      checking: ['नियम इंजन से पात्रता की जाँच हो रही है।', 'Checking eligibility against scheme rules.'],
       result: ['आपकी पात्रता का नतीजा स्क्रीन पर है।', 'Your eligibility result is on screen.'],
-      'form-filling': ['आपकी जानकारी से नमूना फ़ॉर्म भरा जा रहा है।', 'Filling the demo form with your details.'],
-      'portal-gate': ['अब सरकारी पोर्टल खोलें और OTP या CAPTCHA खुद डालें।', 'Now open the portal and enter OTP or CAPTCHA yourself.'],
-      finished: ['आपने बताया कि आवेदन जमा हो गया। आप इसे सेव कर सकते हैं।', 'You confirmed the application was submitted. You can save it now.'],
-      applications: ['यहाँ आपके अधूरे और जमा किए गए आवेदन दिखते हैं।', 'Here are your incomplete and submitted applications.'],
-      help: ['मदद और पास का CSC केंद्र। यहाँ से कॉल या रास्ता देख सकते हैं।', 'Help and nearby CSC centre. Call or find a centre here.'],
-      settings: ['सेटिंग। भाषा, आवाज़ की गति और अक्षरों का आकार बदलें।', 'Settings. Change language, speaking speed, and text size.'],
+      'form-filling': ['आपकी पुष्ट जानकारी से आवेदन तैयार हो रहा है।', 'Review your prepared application fields.'],
+      'portal-gate': ['सरकारी पोर्टल OTP सत्यापन और सबमिशन।', 'Government portal OTP verification and submission.'],
+      finished: ['आवेदन प्रक्रिया स्थिति स्क्रीन पर है।', 'Application status is shown on screen.'],
+      applications: ['यहाँ आपके आवेदन दिखते हैं।', 'Here are your applications.'],
+      help: ['मदद और पास का CSC केंद्र।', 'Help and nearby CSC centre.'],
+      settings: ['सेटिंग।', 'Settings.'],
     }
     const [hi, en] = titles[draft.currentScreen]
     speakText(t(hi, en), draft.lang, draft.speakingSpeed)
@@ -282,7 +381,7 @@ export default function App() {
       'missing-info': ['ज़रूरी सवाल', 'Questions'],
       checking: ['नियम जाँच', 'Checking'],
       result: ['नतीजा', 'Result'],
-      'form-filling': ['फ़ॉर्म भरना', 'Form filling'],
+      'form-filling': ['फ़ॉर्म तैयारी', 'Application prep'],
       'portal-gate': ['सरकारी पोर्टल', 'Official portal'],
       finished: ['पूरा हुआ', 'Finished'],
       applications: ['मेरे आवेदन', 'My applications'],
@@ -298,19 +397,7 @@ export default function App() {
       navigate(draft.helpReturnScreen || 'home')
       return
     }
-    const target = BACK_MAP[draft.currentScreen] ?? 'home'
-    navigate(target)
-  }
-
-  function computeVerdict(): EligibilityVerdict {
-    const a = draft.missingAnswers
-    if (a.q1 === 'unknown' || a.q2 === 'unknown' || a.q3 === 'unknown') {
-      return 'unclear'
-    }
-    if (a.q1 === 'no' || a.q2 === 'no') {
-      return 'not_eligible'
-    }
-    return 'eligible'
+    navigate(BACK_MAP[draft.currentScreen] ?? 'home')
   }
 
   async function handleClearAllAndReset(targetScreen: ScreenId) {
@@ -347,6 +434,21 @@ export default function App() {
   const taskStep = TASK_STEP_MAP[screen]
   const unfinishedApp = draft.applications.find((a) => a.status !== 'submitted')
 
+  const activeSchemeResult: ApiSchemeResult | undefined =
+    draft.batchEligibility?.results.find(
+      (r) => r.scheme_id === draft.selectedSchemeId || r.ui_id === draft.selectedSchemeId,
+    ) ?? draft.batchEligibility?.results[0]
+
+  const activeCatalogScheme =
+    catalog.find(
+      (s) => s.scheme_id === draft.selectedSchemeId || s.ui_id === draft.selectedSchemeId,
+    ) ?? catalog[0]
+
+  const activeFollowUps =
+    activeSchemeResult?.follow_up_questions ??
+    draft.batchEligibility?.pending_follow_up_questions ??
+    []
+
   return (
     <div className="min-h-screen bg-vn-bg text-vn-text">
       <a
@@ -373,10 +475,7 @@ export default function App() {
       )}
 
       {isOffline && (
-        <OfflineBanner
-          lang={lang}
-          onRetry={() => setIsOffline(!navigator.onLine)}
-        />
+        <OfflineBanner lang={lang} onRetry={() => setIsOffline(!navigator.onLine)} />
       )}
 
       <main
@@ -390,9 +489,7 @@ export default function App() {
               speakText(txt, overrideLang ?? lang, draft.speakingSpeed)
             }
             onSelect={(chosen: Lang) => {
-              navigate(draft.hasSeenIntro ? 'mobile' : 'intro', {
-                lang: chosen,
-              })
+              navigate(draft.hasSeenIntro ? 'mobile' : 'intro', { lang: chosen })
             }}
           />
         )}
@@ -402,9 +499,7 @@ export default function App() {
             lang={lang}
             onSpeak={(txt) => speakText(txt, lang, draft.speakingSpeed)}
             onDone={() =>
-              navigate(draft.isSignedIn ? 'home' : 'mobile', {
-                hasSeenIntro: true,
-              })
+              navigate(draft.isSignedIn ? 'home' : 'mobile', { hasSeenIntro: true })
             }
           />
         )}
@@ -445,31 +540,27 @@ export default function App() {
                 consentGiven: true,
               })
             }
-            onDecline={() =>
-              navigate('help', {
-                consentGiven: false,
-              })
-            }
+            onDecline={() => navigate('help', { consentGiven: false })}
           />
         )}
 
         {screen === 'registration' && (
           <RegistrationScreen
             lang={lang}
-            step={draft.regStep}
             farmer={draft.farmer}
-            onChangeFarmer={(farmer) => setDraft((d) => ({ ...d, farmer }))}
+            step={draft.regStep}
             onStepChange={(regStep) => setDraft((d) => ({ ...d, regStep }))}
-            onComplete={() =>
-              navigate('home', {
-                farmer: { ...draft.farmer, completed: true, isNonFarmer: false },
-              })
-            }
-            onNonFarmer={() =>
-              navigate('home', {
-                farmer: { ...draft.farmer, completed: true, isNonFarmer: true },
-              })
-            }
+            onChangeFarmer={(farmer) => setDraft((d) => ({ ...d, farmer }))}
+            onNonFarmer={() => {
+              const updated = { ...draft.farmer, isNonFarmer: true, completed: true }
+              setSchemeFilterIds(['PM_MUDRA'])
+              navigate('schemes', { farmer: updated })
+            }}
+            onComplete={() => {
+              const updated = { ...draft.farmer, completed: true }
+              setSchemeFilterIds([])
+              navigate('home', { farmer: updated })
+            }}
           />
         )}
 
@@ -487,7 +578,9 @@ export default function App() {
                 navigate('help')
                 return
               }
-              const ids = SCHEMES.filter((s) => s.category === cat).map((s) => s.id)
+              const ids = catalog
+                .filter((s) => s.category === cat)
+                .map((s) => s.scheme_id)
               setSchemeFilterIds(ids)
               navigate('schemes')
             }}
@@ -502,25 +595,28 @@ export default function App() {
             lang={lang}
             initialQuery={draft.spokenQuery}
             onConfirmQuery={(text) => {
-              const matched = SCHEMES.filter((s) => s.terms.test(text)).map(
-                (s) => s.id,
-              )
-              if (matched.length > 0) {
-                setSchemeFilterIds(matched)
+              const businessTerms = /mudra|business|shop|loan|karobar|dukan|मुद्रा|कारोबार|दुकान|कर्ज़/i
+              const farmingTerms = /kisan|kheti|farm|crop|bima|fasal|pump|किसान|खेती|फसल|बीमा|सोलर/i
+              if (businessTerms.test(text)) {
+                setSchemeFilterIds(['PM_MUDRA'])
+                navigate('schemes', { spokenQuery: text })
+              } else if (farmingTerms.test(text)) {
+                setSchemeFilterIds(
+                  catalog.filter((s) => s.category === 'farming').map((s) => s.scheme_id),
+                )
                 navigate('schemes', { spokenQuery: text })
               } else {
                 navigate('not-supported', { spokenQuery: text })
               }
             }}
             onChooseTile={(cat) => {
-              if (cat === 'help') {
-                navigate('help')
-                return
+              if (cat === 'help') navigate('help')
+              else {
+                setSchemeFilterIds(
+                  catalog.filter((s) => s.category === cat).map((s) => s.scheme_id),
+                )
+                navigate('schemes')
               }
-              setSchemeFilterIds(
-                SCHEMES.filter((s) => s.category === cat).map((s) => s.id),
-              )
-              navigate('schemes')
             }}
           />
         )}
@@ -528,32 +624,27 @@ export default function App() {
         {screen === 'schemes' && (
           <SchemesScreen
             lang={lang}
+            catalog={catalog}
+            catalogError={catalogError}
             schemeIds={schemeFilterIds}
-            checkedVerdict={draft.verdict}
-            selectedSchemeId={draft.selectedSchemeId}
+            batchEligibility={draft.batchEligibility}
+            checkingSchemeId={checkingSchemeId}
+            onCheckEligibility={(sid) => void handleSchemeCheckClick(sid)}
+            onProceedToApplication={(sid) =>
+              navigate('form-filling', { selectedSchemeId: sid })
+            }
+            onRetryCatalog={() => void loadCatalog()}
             onCheckDetailsOrCsc={(target) => navigate(target)}
-            onSelectScheme={(schemeId) => {
-              const nextApps = upsertIncompleteApp(
-                draft,
-                schemeId,
-                'choose-doc',
-                'कागज़ चुनना बाकी',
-                'Choose document',
-              )
-              navigate('choose-doc', {
-                selectedSchemeId: schemeId,
-                applications: nextApps,
-              })
-            }}
           />
         )}
 
         {screen === 'not-supported' && (
           <NotSupportedScreen
             lang={lang}
-            onSelectScheme={(schemeId) => {
-              setSchemeFilterIds([schemeId])
-              navigate('schemes', { selectedSchemeId: schemeId })
+            catalog={catalog}
+            onSelectScheme={(sid) => {
+              setSchemeFilterIds([sid])
+              navigate('schemes', { selectedSchemeId: sid })
             }}
             onHelp={() => navigate('help')}
             onHome={() => navigate('home')}
@@ -563,11 +654,8 @@ export default function App() {
         {screen === 'choose-doc' && (
           <ChooseDocumentScreen
             lang={lang}
-            schemeId={draft.selectedSchemeId}
             uploadedDocs={draft.uploadedDocs}
-            onSelectDoc={(docKey: DocKey) =>
-              navigate('add-doc', { activeDocKey: docKey })
-            }
+            onSelectDoc={(docKey) => navigate('add-doc', { activeDocKey: docKey })}
             onContinue={() => navigate('confirm-details')}
           />
         )}
@@ -580,25 +668,28 @@ export default function App() {
               setTempDocMeta(meta)
               setTempPreviewUrl(previewUrl)
               setTempIssueHint(issueHint ?? null)
-              if (issueHint) {
-                setClarityFailures((c) => c + 1)
+              if (issueHint) setClarityFailures((c) => c + 1)
+              navigate('preview-doc')
+            }}
+            onOcrJsonLoaded={(extraction: ExtractionResponsePayload) => {
+              const rec = extraction.records[0]
+              const nextDraft: DraftState = {
+                ...draft,
+                ocrRecord: rec,
+                ocrConfirmedFields: [],
+                ocrFieldOverrides: {},
+                conflictResolutions: [],
+                uploadedDocs: {
+                  ...draft.uploadedDocs,
+                  [rec.document_type === 'B-1' ? 'b1' : 'khasra']: true,
+                },
               }
-              navigate('preview-doc')
-            }}
-            onUseSample={() => {
-              setTempDocMeta({
-                docKey: draft.activeDocKey,
-                fileName: 'sample-khasra.jpg',
-                fileType: 'image/jpeg',
-                fileSize: 95000,
-                isPdf: false,
-                pageCount: 1,
-                clarityFailures: 0,
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft).then(() => {
+                navigate('upload-doc')
               })
-              setTempPreviewUrl('')
-              setTempIssueHint(null)
-              navigate('preview-doc')
             }}
+            onUseSample={() => {}}
           />
         )}
 
@@ -609,7 +700,18 @@ export default function App() {
             previewUrl={tempPreviewUrl}
             issueHint={tempIssueHint}
             failures={clarityFailures}
-            onSend={() => navigate('upload-doc')}
+            onSend={() => {
+              // Photo quality passed; use sample/empty OCR structure if live Tesseract API isn't mounted
+              const sampleRec =
+                draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]
+              const nextDraft: DraftState = {
+                ...draft,
+                ocrRecord: sampleRec,
+                uploadedDocs: { ...draft.uploadedDocs, [tempDocMeta.docKey]: true },
+              }
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft).then(() => navigate('upload-doc'))
+            }}
             onRetake={() => navigate('add-doc')}
             onChangeFile={() => navigate('add-doc')}
             onHelp={() => navigate('help')}
@@ -620,52 +722,63 @@ export default function App() {
           <UploadReadingScreen
             lang={lang}
             isOffline={isOffline}
-            onDone={() => {
-              // Discard document photo from memory after reading
-              if (tempPreviewUrl) URL.revokeObjectURL(tempPreviewUrl)
-              setTempPreviewUrl('')
-              const updatedDocs = {
-                ...draft.uploadedDocs,
-                [draft.activeDocKey]: true,
-              }
-              const nextApps = upsertIncompleteApp(
-                draft,
-                draft.selectedSchemeId,
-                'confirm-details',
-                'कागज़ की जानकारी जाँचें',
-                'Confirm document details',
-              )
-              navigate('confirm-details', {
-                uploadedDocs: updatedDocs,
-                extracted: {
-                  ...SAMPLE_EXTRACTED,
-                  uncertainFields: ['landArea'],
-                  confirmedFields: [],
-                },
-                applications: nextApps,
-              })
-            }}
-            onCancel={() => navigate('preview-doc')}
+            onDone={() => navigate('confirm-details')}
+            onCancel={() => navigate('choose-doc')}
           />
         )}
 
         {screen === 'confirm-details' && (
           <ConfirmDetailsScreen
             lang={lang}
-            extracted={draft.extracted}
+            ocrRecord={draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]}
             farmer={draft.farmer}
-            onChangeExtracted={(extracted) =>
-              setDraft((d) => ({ ...d, extracted }))
+            confirmedFields={draft.ocrConfirmedFields}
+            fieldOverrides={draft.ocrFieldOverrides}
+            conflicts={draft.batchEligibility?.conflicts ?? []}
+            lowConfidencePrompts={
+              draft.batchEligibility?.pending_confirmation_prompts ?? []
             }
-            onConfirmAll={() => {
-              const nextApps = upsertIncompleteApp(
-                draft,
-                draft.selectedSchemeId,
-                'missing-info',
-                'सवालों के जवाब बाकी',
-                'Answer questions',
+            onConfirmField={(fieldName) => {
+              const nextConfirmed = Array.from(
+                new Set([...draft.ocrConfirmedFields, fieldName]),
               )
-              navigate('missing-info', { applications: nextApps })
+              const nextDraft = { ...draft, ocrConfirmedFields: nextConfirmed }
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft)
+            }}
+            onOverrideField={(fieldName, newVal) => {
+              const nextOverrides = { ...draft.ocrFieldOverrides, [fieldName]: newVal }
+              const nextConfirmed = Array.from(
+                new Set([...draft.ocrConfirmedFields, fieldName]),
+              )
+              const nextDraft = {
+                ...draft,
+                ocrFieldOverrides: nextOverrides,
+                ocrConfirmedFields: nextConfirmed,
+              }
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft)
+            }}
+            onResolveConflict={(fieldName, resolution) => {
+              const nextRes = [
+                ...draft.conflictResolutions.filter((c) => c.field !== fieldName),
+                { field: fieldName, resolution },
+              ]
+              const nextDraft = { ...draft, conflictResolutions: nextRes }
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft)
+            }}
+            onConfirmAll={() => {
+              void runBatchEvaluation().then((batch) => {
+                const sel = batch.results.find(
+                  (r) => r.scheme_id === draft.selectedSchemeId,
+                )
+                if (sel && sel.follow_up_questions.length > 0) {
+                  navigate('missing-info')
+                } else {
+                  navigate('checking')
+                }
+              })
             }}
           />
         )}
@@ -673,11 +786,16 @@ export default function App() {
         {screen === 'missing-info' && (
           <MissingInfoScreen
             lang={lang}
-            schemeId={draft.selectedSchemeId}
-            answers={draft.missingAnswers}
-            onAnswer={(missingAnswers) =>
-              setDraft((d) => ({ ...d, missingAnswers }))
-            }
+            speakingSpeed={draft.speakingSpeed}
+            questions={activeFollowUps}
+            voiceAnswers={draft.voiceAnswersByField}
+            onSubmitAnswer={(fieldName, value, source) => {
+              setDraft((d) => ({
+                ...d,
+                voiceAnswersByField: { ...d.voiceAnswersByField, [fieldName]: value },
+                voiceAnswerSources: { ...d.voiceAnswerSources, [fieldName]: source },
+              }))
+            }}
             onFinish={() => navigate('checking')}
           />
         )}
@@ -685,31 +803,25 @@ export default function App() {
         {screen === 'checking' && (
           <CheckingScreen
             lang={lang}
-            onDone={() => {
-              const verdict = computeVerdict()
-              const nextApps = upsertIncompleteApp(
-                draft,
-                draft.selectedSchemeId,
-                'result',
-                verdict === 'unclear' ? 'मदद केंद्र से जाँच' : 'नतीजा देखें',
-                verdict === 'unclear' ? 'Needs CSC review' : 'View result',
-                verdict === 'unclear' ? 'needs_help' : 'incomplete',
-              )
-              navigate('result', { verdict, applications: nextApps })
-            }}
+            error={checkError}
+            onRunCheck={handleCheckingScreenRun}
+            onRetry={() => void handleCheckingScreenRun()}
+            onBack={() => navigate('schemes')}
           />
         )}
 
-        {screen === 'result' && (
+        {screen === 'result' && activeSchemeResult && (
           <EligibilityResultScreen
             lang={lang}
-            schemeId={draft.selectedSchemeId}
-            verdict={draft.verdict || 'eligible'}
-            missingAnswers={draft.missingAnswers}
+            result={activeSchemeResult}
             onSpeak={(txt) => speakText(txt, lang, draft.speakingSpeed)}
+            onAnswerMissing={() => navigate('missing-info')}
+            onVerifyDetails={() =>
+              navigate(draft.ocrRecord ? 'confirm-details' : 'choose-doc')
+            }
             onStartForm={() => navigate('form-filling')}
             onOtherSchemes={() => {
-              setSchemeFilterIds(SCHEMES.map((s) => s.id))
+              setSchemeFilterIds([])
               navigate('schemes')
             }}
             onHelp={() => navigate('help')}
@@ -720,52 +832,61 @@ export default function App() {
           <FormFillingScreen
             lang={lang}
             schemeId={draft.selectedSchemeId}
-            farmer={draft.farmer}
-            extracted={draft.extracted}
-            phone={draft.phone}
-            onDone={() => navigate('portal-gate')}
-            onStop={() => navigate('result')}
+            draft={draft}
+            onPrepared={(preparedApplication) =>
+              setDraft((d) => ({ ...d, preparedApplication }))
+            }
+            onProceedToPortal={() => navigate('portal-gate')}
+            onBackToDetails={() =>
+              navigate(draft.ocrRecord ? 'confirm-details' : 'registration')
+            }
           />
         )}
 
-        {screen === 'portal-gate' && (
+        {screen === 'portal-gate' && draft.preparedApplication && (
           <PortalGateScreen
             lang={lang}
-            schemeId={draft.selectedSchemeId}
-            onSubmittedYes={() => navigate('finished')}
-            onRetry={() => navigate('form-filling')}
+            prepared={draft.preparedApplication}
+            defaultMobile={draft.phone}
+            onCompleted={(portalStatus) =>
+              navigate('finished', { portalStatus })
+            }
+            onRetryPrep={() => navigate('form-filling')}
             onHelp={() => navigate('help')}
           />
         )}
 
-        {screen === 'finished' && (
+        {screen === 'finished' && draft.portalStatus && (
           <FinishedScreen
             lang={lang}
-            schemeId={draft.selectedSchemeId}
+            schemeNameHi={
+              activeCatalogScheme?.scheme_name_hi ??
+              SCHEMES.find((s) => s.id === draft.selectedSchemeId)?.nameHi ??
+              draft.selectedSchemeId
+            }
+            schemeNameEn={
+              activeCatalogScheme?.scheme_name ??
+              SCHEMES.find((s) => s.id === draft.selectedSchemeId)?.nameEn ??
+              draft.selectedSchemeId
+            }
+            portalStatus={draft.portalStatus}
             onSave={(appNo) => {
-              const scheme =
-                SCHEMES.find((s) => s.id === draft.selectedSchemeId) ?? SCHEMES[0]
               const others = draft.applications.filter(
                 (a) => a.schemeId !== draft.selectedSchemeId,
               )
               const submitted: ApplicationRecord = {
                 id: `app-${draft.selectedSchemeId}`,
                 schemeId: draft.selectedSchemeId,
-                date: new Date().toLocaleDateString(
-                  lang === 'hi' ? 'hi-IN' : 'en-IN',
-                ),
+                date: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN'),
                 status: 'submitted',
                 stepLabelHi: 'आवेदन जमा किया',
                 stepLabelEn: 'Submitted',
                 applicationNumber: appNo,
                 resumeScreen: 'finished',
-                detailsSummaryHi: `${scheme.docsSummaryHi} · जमा किया`,
-                detailsSummaryEn: `${scheme.docsSummaryEn} · Submitted`,
+                detailsSummaryHi: `${draft.portalStatus?.message_hi ?? ''}`,
+                detailsSummaryEn: `${draft.portalStatus?.message_en ?? ''}`,
               }
-              setDraft((d) => ({
-                ...d,
-                applications: [submitted, ...others],
-              }))
+              setDraft((d) => ({ ...d, applications: [submitted, ...others] }))
             }}
             onHome={() => navigate('home')}
           />
@@ -804,15 +925,11 @@ export default function App() {
             lang={lang}
             speakingSpeed={draft.speakingSpeed}
             textSize={draft.textSize}
-            onChangeLang={(nextLang) =>
-              setDraft((d) => ({ ...d, lang: nextLang }))
-            }
+            onChangeLang={(nextLang) => setDraft((d) => ({ ...d, lang: nextLang }))}
             onChangeSpeed={(speakingSpeed) =>
               setDraft((d) => ({ ...d, speakingSpeed }))
             }
-            onChangeTextSize={(textSize) =>
-              setDraft((d) => ({ ...d, textSize }))
-            }
+            onChangeTextSize={(textSize) => setDraft((d) => ({ ...d, textSize }))}
             onDeleteData={() => void handleClearAllAndReset('language')}
             onSignOut={() => void handleClearAllAndReset('mobile')}
           />

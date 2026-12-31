@@ -4,21 +4,52 @@
   "type": "object",
   "required": [
     "scheme_id",
+    "ui_id",
     "scheme_name",
     "scheme_name_hi",
+    "category",
     "jurisdiction",
+    "description_en",
+    "description_hi",
     "benefit",
+    "benefit_hi",
+    "applicant_criteria_en",
+    "applicant_criteria_hi",
     "min_confidence",
+    "required_fields",
+    "required_documents",
     "rules",
-    "required_documents"
+    "application_field_mapping",
+    "application_portal",
+    "verification_requirements"
   ],
   "properties": {
     "scheme_id": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+    "ui_id": { "type": "string" },
     "scheme_name": { "type": "string" },
     "scheme_name_hi": { "type": "string" },
+    "category": { "type": "string", "enum": ["farming", "business"] },
     "jurisdiction": { "type": "string", "enum": ["Central", "Madhya Pradesh"] },
+    "description_en": { "type": "string" },
+    "description_hi": { "type": "string" },
     "benefit": { "type": "string" },
+    "benefit_hi": { "type": "string" },
+    "applicant_criteria_en": { "type": "string" },
+    "applicant_criteria_hi": { "type": "string" },
     "min_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "requires_land_record": { "type": "boolean" },
+    "required_fields": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "required_documents": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "required_documents_hi": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
     "rules": {
       "type": "array",
       "minItems": 1,
@@ -33,9 +64,10 @@
         ],
         "properties": {
           "rule_id": { "type": "string" },
+          "rule_type": { "type": "string", "enum": ["eligibility", "exclusion"] },
           "clause_ref": { "type": "string" },
           "description_en": { "type": "string" },
-          "source": { "type": "string", "enum": ["land_record", "voice_qa"] },
+          "source": { "type": "string", "enum": ["land_record", "voice_qa", "registration"] },
           "field": { "type": "string" },
           "operator": {
             "type": "string",
@@ -65,7 +97,36 @@
         }
       }
     },
-    "required_documents": {
+    "application_field_mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field_key", "label_en", "label_hi", "source", "required", "format"],
+        "properties": {
+          "field_key": { "type": "string" },
+          "label_en": { "type": "string" },
+          "label_hi": { "type": "string" },
+          "source": { "type": "string" },
+          "required": { "type": "boolean" },
+          "format": { "type": "string", "enum": ["text", "mobile_10", "positive_number", "khasra_code", "pincode_6"] },
+          "requires_official_verification": { "type": "boolean" }
+        }
+      }
+    },
+    "application_portal": {
+      "type": "object",
+      "required": ["portal_name", "portal_url", "submission_mode", "otp_required", "official_api_available"],
+      "properties": {
+        "portal_name": { "type": "string" },
+        "portal_url": { "type": "string" },
+        "submission_mode": { "type": "string", "enum": ["assisted_portal_handoff", "official_api"] },
+        "otp_required": { "type": "boolean" },
+        "official_api_available": { "type": "boolean" },
+        "notes_en": { "type": "string" },
+        "notes_hi": { "type": "string" }
+      }
+    },
+    "verification_requirements": {
       "type": "array",
       "items": { "type": "string" }
     },

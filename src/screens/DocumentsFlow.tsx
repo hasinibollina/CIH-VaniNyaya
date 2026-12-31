@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { SCHEMES } from '../data/mockData'
+import { SAMPLE_OCR_EXTRACTION } from '../data/mockData'
 import { createSpeechRecognizer, processDocumentFile } from '../lib/speech'
 import type { SpeechRecognizer } from '../lib/speech'
+import {
+  listenForStructuredAnswer,
+  speakEnginePrompt,
+  stopEngineSpeech,
+} from '../lib/voiceAdapter'
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -14,12 +19,16 @@ import {
   VoiceFieldButton,
 } from '../components/Layout'
 import type {
+  ApiConflictItem,
+  ApiFollowUpQuestion,
+  ApiLowConfidenceField,
   DocKey,
   ErrorCode,
-  ExtractedDocDetails,
+  ExtractionResponsePayload,
   FarmerProfile,
   Lang,
-  MissingAnswers,
+  OcrLandRecordPayload,
+  SpeakingSpeed,
   UploadedDocMeta,
 } from '../types'
 
@@ -45,24 +54,21 @@ function SampleDocGraphic({ docKey, lang }: { docKey: DocKey; lang: Lang }) {
 
 export function ChooseDocumentScreen({
   lang,
-  schemeId,
   uploadedDocs,
   onSelectDoc,
   onContinue,
 }: {
   lang: Lang
-  schemeId: string
   uploadedDocs: Record<DocKey, boolean>
   onSelectDoc: (doc: DocKey) => void
   onContinue: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
-  const docs: Array<{ key: DocKey; titleHi: string; titleEn: string }> = [
-    { key: 'khasra', titleHi: 'खसरा', titleEn: 'Khasra' },
-    { key: 'b1', titleHi: 'B-1 (खतौनी)', titleEn: 'B-1 (Khatauni)' },
+  const docs: Array<{ key: DocKey; titleHi: string; titleEn: string; needed: boolean }> = [
+    { key: 'khasra', titleHi: 'खसरा', titleEn: 'Khasra', needed: true },
+    { key: 'b1', titleHi: 'B-1 (खतौनी)', titleEn: 'B-1 (Khatauni)', needed: false },
   ]
-  const anyDone = scheme.requiredDocs.some((d) => uploadedDocs[d])
+  const anyDone = uploadedDocs.khasra || uploadedDocs.b1
 
   return (
     <div className="space-y-4">
@@ -71,7 +77,6 @@ export function ChooseDocumentScreen({
       </h2>
 
       {docs.map((d) => {
-        const needed = scheme.requiredDocs.includes(d.key)
         const done = uploadedDocs[d.key]
         return (
           <div key={d.key} className={`${CARD_CLASS} space-y-3`}>
@@ -83,14 +88,14 @@ export function ChooseDocumentScreen({
                 className={`rounded-[8px] px-3 py-1 text-[16px] font-bold ${
                   done
                     ? 'bg-vn-green-soft text-vn-green border border-vn-green'
-                    : needed
+                    : d.needed
                       ? 'bg-vn-amber text-vn-text border border-vn-amber-border'
                       : 'bg-vn-bg text-vn-muted border border-vn-border'
                 }`}
               >
                 {done
                   ? t('हो गया ✓', 'Done ✓')
-                  : needed
+                  : d.needed
                     ? t('ज़रूरी', 'Needed')
                     : t('वैकल्पिक', 'Optional')}
               </span>
@@ -119,14 +124,8 @@ export function ChooseDocumentScreen({
           <p>
             <strong>{t('मध्य प्रदेश:', 'Madhya Pradesh:')}</strong>{' '}
             {t(
-              'MP Bhulekh (mpbhulekh.gov.in), लोक सेवा केंद्र, MP ऑनलाइन कियोस्क या CSC से। पक्की कॉपी का थोड़ा शुल्क लग सकता है।',
-              'MP Bhulekh (mpbhulekh.gov.in), Lok Seva Kendra, MP Online kiosk, or CSC. A certified copy may have a fee.',
-            )}
-          </p>
-          <p className="text-vn-muted">
-            {t(
-              'दूसरे राज्यों के लिए अपने राज्य के भूलेख पोर्टल या नज़दीकी CSC से जाँच करें।',
-              'For other states, check your state land-record portal or nearby CSC.',
+              'MP Bhulekh (mpbhulekh.gov.in), लोक सेवा केंद्र, MP ऑनलाइन कियोस्क या CSC से।',
+              'MP Bhulekh (mpbhulekh.gov.in), Lok Seva Kendra, MP Online kiosk, or CSC.',
             )}
           </p>
         </div>
@@ -147,17 +146,22 @@ export function AddDocumentScreen({
   lang,
   docKey,
   onFileReady,
+  onOcrJsonLoaded,
   onUseSample,
 }: {
   lang: Lang
   docKey: DocKey
   onFileReady: (meta: UploadedDocMeta, previewUrl: string, issueHint?: 'blurry' | 'glare' | null) => void
+  onOcrJsonLoaded: (extraction: ExtractionResponsePayload) => void
   onUseSample: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const cameraRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null)
+  const [jsonError, setJsonError] = useState('')
+  const [rawJson, setRawJson] = useState('')
+  const [showJsonBox, setShowJsonBox] = useState(false)
   const [busy, setBusy] = useState(false)
 
   async function handleFile(file?: File) {
@@ -185,6 +189,36 @@ export function AddDocumentScreen({
     )
   }
 
+  function handleLoadRawOcrJson() {
+    setJsonError('')
+    if (!rawJson.trim()) {
+      setJsonError(t('OCR JSON खाली है।', 'OCR JSON is empty.'))
+      return
+    }
+    try {
+      const parsed = JSON.parse(rawJson) as ExtractionResponsePayload
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.records)) {
+        setJsonError(
+          t(
+            'अमान्य OCR JSON: इसमें records सूची होनी चाहिए।',
+            'Invalid OCR JSON: expected ExtractionResponse with records array.',
+          ),
+        )
+        return
+      }
+      if (!parsed.success || parsed.records.length === 0) {
+        setJsonError(
+          parsed.message ||
+            t('OCR निष्कर्षण असफल रहा या कोई रिकॉर्ड नहीं मिला।', 'OCR extraction failed or returned no records.'),
+        )
+        return
+      }
+      onOcrJsonLoaded(parsed)
+    } catch {
+      setJsonError(t('JSON प्रारूप सही नहीं है।', 'Malformed JSON syntax.'))
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className={`${CARD_CLASS} space-y-3`}>
@@ -206,11 +240,7 @@ export function AddDocumentScreen({
       </div>
 
       {errorCode && (
-        <ErrorNotice
-          code={errorCode}
-          lang={lang}
-          onRetry={() => setErrorCode(null)}
-        />
+        <ErrorNotice code={errorCode} lang={lang} onRetry={() => setErrorCode(null)} />
       )}
 
       <input
@@ -258,12 +288,50 @@ export function AddDocumentScreen({
 
         <button
           type="button"
-          onClick={onUseSample}
+          onClick={() => onOcrJsonLoaded(SAMPLE_OCR_EXTRACTION)}
           className={BTN_SECONDARY}
         >
-          {t('नमूना कागज़ से आज़माएँ', 'Try with sample document')}
+          {t('नमूना MP खसरा OCR JSON से आज़माएँ', 'Try with sample MP Khasra OCR JSON')}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowJsonBox((v) => !v)
+            onUseSample
+          }}
+          className={BTN_SECONDARY}
+        >
+          {t('टीममेट का OCR JSON पेस्ट करें', 'Paste Teammate 1 OCR JSON')}
         </button>
       </div>
+
+      {showJsonBox && (
+        <div className={`${CARD_CLASS} space-y-3`}>
+          <label htmlFor="raw-ocr-json" className="block text-[18px] font-bold text-vn-text">
+            {t('ExtractionResponse JSON पेस्ट करें', 'Paste ExtractionResponse JSON')}
+          </label>
+          <textarea
+            id="raw-ocr-json"
+            rows={5}
+            value={rawJson}
+            onChange={(e) => {
+              setRawJson(e.target.value)
+              setJsonError('')
+            }}
+            placeholder='{"success":true,"filename":"khasra.pdf","document_type":"Khasra","records":[...]}'
+            className={`${INPUT_CLASS} text-[14px] font-mono`}
+          />
+          {jsonError && (
+            <p role="alert" className="text-[16px] font-bold text-vn-red">
+              {jsonError}
+            </p>
+          )}
+          <button type="button" onClick={handleLoadRawOcrJson} className={BTN_PRIMARY}>
+            {t('OCR डेटा लोड करें', 'Load OCR data')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -376,47 +444,32 @@ export function UploadReadingScreen({
   onCancel: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [percent, setPercent] = useState(15)
-  const [offlineErr, setOfflineErr] = useState(isOffline)
+  const [percent, setPercent] = useState(25)
 
   useEffect(() => {
-    if (isOffline) {
-      setOfflineErr(true)
-      return
-    }
-    setOfflineErr(false)
+    if (isOffline) return
     const id = window.setInterval(() => {
-      setPercent((p) => {
-        if (p >= 100) {
-          window.clearInterval(id)
-          return 100
-        }
-        return p + 25
-      })
-    }, 350)
+      setPercent((p) => (p >= 100 ? 100 : p + 25))
+    }, 250)
     return () => window.clearInterval(id)
   }, [isOffline])
 
   useEffect(() => {
-    if (percent >= 100 && !offlineErr) {
-      const doneTimer = window.setTimeout(onDone, 500)
+    if (percent >= 100 && !isOffline) {
+      const doneTimer = window.setTimeout(onDone, 300)
       return () => window.clearTimeout(doneTimer)
     }
-  }, [percent, offlineErr, onDone])
+  }, [percent, isOffline, onDone])
 
-  if (offlineErr) {
+  if (isOffline) {
     return (
-      <div className="space-y-4">
-        <ErrorNotice
-          code="offline_upload"
-          lang={lang}
-          onRetry={() => {
-            if (!isOffline) setOfflineErr(false)
-          }}
-          secondaryLabel={t('रद्द करें', 'Cancel')}
-          onSecondary={onCancel}
-        />
-      </div>
+      <ErrorNotice
+        code="offline_upload"
+        lang={lang}
+        onRetry={onDone}
+        secondaryLabel={t('रद्द करें', 'Cancel')}
+        onSecondary={onCancel}
+      />
     )
   }
 
@@ -424,7 +477,7 @@ export function UploadReadingScreen({
     <div className="space-y-4">
       <div className={CARD_CLASS}>
         <div className="flex items-center justify-between text-[18px] font-bold">
-          <span>{t('भेज रहे हैं…', 'Sending…')}</span>
+          <span>{t('OCR जाँच रहे हैं…', 'Reading OCR data…')}</span>
           <span>{percent}%</span>
         </div>
         <div
@@ -434,16 +487,13 @@ export function UploadReadingScreen({
           aria-valuemax={100}
           className="mt-2 h-4 w-full overflow-hidden rounded-full bg-vn-bg border border-vn-border"
         >
-          <div
-            className="h-full bg-vn-green"
-            style={{ width: `${percent}%` }}
-          />
+          <div className="h-full bg-vn-green" style={{ width: `${percent}%` }} />
         </div>
       </div>
 
       <LoadingCard
         icon="doc"
-        message={t('आपका कागज़ पढ़ रहे हैं…', 'Reading your document…')}
+        message={t('आपका कागज़ सत्यापित हो रहा है…', 'Validating extracted record…')}
         actionLabel={t('रद्द करें', 'Cancel')}
         onAction={onCancel}
       />
@@ -453,124 +503,114 @@ export function UploadReadingScreen({
 
 export function ConfirmDetailsScreen({
   lang,
-  extracted,
+  ocrRecord,
   farmer,
-  onChangeExtracted,
+  confirmedFields,
+  fieldOverrides,
+  conflicts,
+  lowConfidencePrompts,
+  onConfirmField,
+  onOverrideField,
+  onResolveConflict,
   onConfirmAll,
 }: {
   lang: Lang
-  extracted: ExtractedDocDetails
+  ocrRecord: OcrLandRecordPayload
   farmer: FarmerProfile
-  onChangeExtracted: (next: ExtractedDocDetails) => void
+  confirmedFields: string[]
+  fieldOverrides: Record<string, string>
+  conflicts: ApiConflictItem[]
+  lowConfidencePrompts: ApiLowConfidenceField[]
+  onConfirmField: (field: string) => void
+  onOverrideField: (field: string, newVal: string) => void
+  onResolveConflict: (field: string, resolution: 'use_ocr' | 'use_registration') => void
   onConfirmAll: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [editingKey, setEditingKey] = useState<'name' | 'village' | 'khasraNumber' | 'landArea' | null>(null)
+  const [editingField, setEditingField] = useState<string | null>(null)
+  const [draftVal, setDraftVal] = useState('')
   const [listening, setListening] = useState(false)
   const recRef = useRef<SpeechRecognizer | null>(null)
 
-  const nameDiffers =
-    Boolean(farmer.fullName.trim()) &&
-    farmer.fullName.trim().toLowerCase() !== extracted.name.trim().toLowerCase()
+  const lowConfMap = new Map(lowConfidencePrompts.map((p) => [p.field, p]))
 
-  const allUncertainConfirmed = extracted.uncertainFields.every((f) =>
-    extracted.confirmedFields.includes(f),
-  )
+  const rows: Array<{ key: keyof OcrLandRecordPayload; labelHi: string; labelEn: string }> = [
+    { key: 'landholder_name', labelHi: 'भूमिस्वामी का नाम', labelEn: 'Landholder name' },
+    { key: 'district', labelHi: 'जिला', labelEn: 'District' },
+    { key: 'village', labelHi: 'गाँव', labelEn: 'Village' },
+    { key: 'khasra_number', labelHi: 'खसरा नंबर', labelEn: 'Khasra number' },
+    { key: 'total_area', labelHi: 'ज़मीन का रकबा', labelEn: 'Land area' },
+    { key: 'land_type', labelHi: 'भूमि का प्रकार', labelEn: 'Land type' },
+    { key: 'crop_details', labelHi: 'फसल विवरण', labelEn: 'Crop details' },
+  ]
 
-  function confirmField(key: 'name' | 'village' | 'khasraNumber' | 'landArea') {
-    if (!extracted.confirmedFields.includes(key)) {
-      onChangeExtracted({
-        ...extracted,
-        confirmedFields: [...extracted.confirmedFields, key],
-      })
-    }
-  }
-
-  function startVoiceEdit(key: 'name' | 'village' | 'khasraNumber' | 'landArea') {
+  function startVoiceEdit(fieldKey: string) {
     recRef.current?.abort()
     const rec = createSpeechRecognizer(
       lang,
-      (val) => {
-        onChangeExtracted({
-          ...extracted,
-          [key]: val,
-          confirmedFields: extracted.confirmedFields.includes(key)
-            ? extracted.confirmedFields
-            : [...extracted.confirmedFields, key],
-        })
-      },
+      (val) => setDraftVal(val),
       () => setListening(false),
       () => setListening(false),
     )
     if (rec) {
       recRef.current = rec
+      setEditingField(fieldKey)
       setListening(true)
       rec.start()
     }
   }
 
-  const rows: Array<{
-    key: 'name' | 'village' | 'khasraNumber' | 'landArea'
-    label: string
-    value: string
-  }> = [
-    { key: 'name', label: t('नाम', 'Name'), value: extracted.name },
-    { key: 'village', label: t('गाँव', 'Village'), value: extracted.village },
-    { key: 'khasraNumber', label: t('खसरा नंबर', 'Khasra number'), value: extracted.khasraNumber },
-    {
-      key: 'landArea',
-      label: t('ज़मीन का रकबा', 'Land area'),
-      value: `${extracted.landArea} ${extracted.landUnit}`,
-    },
-  ]
+  const allResolved = conflicts.length === 0 && lowConfidencePrompts.length === 0
 
   return (
     <div className="space-y-4">
       <h2 className="text-[28px] font-bold text-vn-text">
-        {t('क्या यह सही है?', 'Is this correct?')}
+        {t('क्या यह जानकारी सही है?', 'Is this information correct?')}
       </h2>
 
-      {nameDiffers && (
-        <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4 space-y-2">
+      {conflicts.map((conflict) => (
+        <div
+          key={conflict.field}
+          className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4 space-y-3"
+        >
           <p className="text-[18px] font-bold text-vn-text">
-            {t(
-              'पंजीकरण और कागज़ में नाम अलग है। कौन सा सही है?',
-              'Name differs from registration. Which one is right?',
-            )}
+            {t(conflict.prompt_hi, conflict.prompt_en)}
           </p>
-          <div className="flex flex-col gap-2">
+          <p className="text-[16px] text-vn-muted">
+            {t('मूल OCR मान सुरक्षित रखा गया है:', 'Original OCR value retained:')} {conflict.ocr_value}
+          </p>
+          <div className="space-y-2">
             <button
               type="button"
-              onClick={() =>
-                onChangeExtracted({
-                  ...extracted,
-                  name: farmer.fullName,
-                  confirmedFields: Array.from(
-                    new Set([...extracted.confirmedFields, 'name' as const]),
-                  ),
-                })
-              }
+              onClick={() => onResolveConflict(conflict.field, 'use_ocr')}
               className={BTN_SECONDARY}
             >
-              {farmer.fullName}
+              {t(`कागज़ वाला सही है: ${conflict.ocr_value}`, `Use document: ${conflict.ocr_value}`)}
             </button>
             <button
               type="button"
-              onClick={() => confirmField('name')}
+              onClick={() => onResolveConflict(conflict.field, 'use_registration')}
               className={BTN_SECONDARY}
             >
-              {extracted.name}
+              {t(
+                `पंजीकरण वाला सही है: ${conflict.registration_value}`,
+                `Use registration: ${conflict.registration_value}`,
+              )}
             </button>
           </div>
         </div>
-      )}
+      ))}
 
       <div className="space-y-3">
         {rows.map((row) => {
-          const isUncertain =
-            extracted.uncertainFields.includes(row.key) &&
-            !extracted.confirmedFields.includes(row.key)
-          const isEditing = editingKey === row.key
+          const originalVal = ocrRecord[row.key]
+          const effectiveVal =
+            fieldOverrides[row.key] ??
+            (typeof originalVal === 'string' ? originalVal : '') ??
+            ''
+          const lowItem = lowConfMap.get(row.key)
+          const isUncertain = Boolean(lowItem) && !confirmedFields.includes(row.key)
+          const isEditing = editingField === row.key
 
           return (
             <div
@@ -581,24 +621,37 @@ export function ConfirmDetailsScreen({
                   : 'border-vn-border bg-white'
               }`}
             >
-              {isUncertain && (
+              {lowItem && isUncertain && (
                 <div className="mb-2 flex items-center gap-2 text-[16px] font-bold text-vn-text">
                   <Icon name="warn" size={20} />
-                  <span>{t('कृपया जाँचें', 'Please check')}</span>
+                  <span>
+                    {t(
+                      `कम विश्वास स्कोर (${Math.round(lowItem.confidence * 100)}%) — कृपया जाँचें`,
+                      `Low OCR confidence (${Math.round(lowItem.confidence * 100)}%) — please verify`,
+                    )}
+                  </span>
                 </div>
               )}
 
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[16px] text-vn-muted">{row.label}</p>
-                  <p className="text-[20px] font-bold text-vn-text">{row.value}</p>
+                  <p className="text-[16px] text-vn-muted">{t(row.labelHi, row.labelEn)}</p>
+                  <p className="text-[20px] font-bold text-vn-text">
+                    {effectiveVal || t('उपलब्ध नहीं', 'Not extracted')}
+                  </p>
+                  {row.key === 'landholder_name' && farmer.fullName && (
+                    <p className="text-[14px] text-vn-muted">
+                      {t('पंजीकरण नाम:', 'Registered:')} {farmer.fullName}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      setEditingKey(isEditing ? null : row.key)
-                    }
+                    onClick={() => {
+                      setEditingField(isEditing ? null : row.key)
+                      setDraftVal(effectiveVal)
+                    }}
                     className="min-h-[48px] rounded-[12px] border-2 border-vn-green bg-white px-3 text-[16px] font-bold text-vn-green"
                   >
                     {t('बदलें', 'Change')}
@@ -606,7 +659,7 @@ export function ConfirmDetailsScreen({
                   {isUncertain && (
                     <button
                       type="button"
-                      onClick={() => confirmField(row.key)}
+                      onClick={() => onConfirmField(row.key)}
                       className="min-h-[48px] rounded-[12px] bg-vn-green px-3 text-[16px] font-bold text-white"
                     >
                       {t('सही है', 'Confirm')}
@@ -626,36 +679,17 @@ export function ConfirmDetailsScreen({
                   </div>
                   <input
                     type="text"
-                    value={extracted[row.key]}
-                    onChange={(e) =>
-                      onChangeExtracted({
-                        ...extracted,
-                        [row.key]: e.target.value,
-                      })
-                    }
+                    value={draftVal}
+                    onChange={(e) => setDraftVal(e.target.value)}
                     className={INPUT_CLASS}
                   />
-                  {row.key === 'landArea' && (
-                    <select
-                      value={extracted.landUnit}
-                      onChange={(e) =>
-                        onChangeExtracted({
-                          ...extracted,
-                          landUnit: e.target.value as 'hectare' | 'acre' | 'bigha',
-                        })
-                      }
-                      className={INPUT_CLASS}
-                    >
-                      <option value="hectare">{t('हेक्टेयर', 'Hectare')}</option>
-                      <option value="acre">{t('एकड़', 'Acre')}</option>
-                      <option value="bigha">{t('बीघा', 'Bigha')}</option>
-                    </select>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
-                      confirmField(row.key)
-                      setEditingKey(null)
+                      if (draftVal.trim()) {
+                        onOverrideField(row.key, draftVal.trim())
+                      }
+                      setEditingField(null)
                     }}
                     className={BTN_PRIMARY}
                   >
@@ -671,11 +705,13 @@ export function ConfirmDetailsScreen({
       <FixedBottomAction>
         <button
           type="button"
-          disabled={!allUncertainConfirmed}
+          disabled={!allResolved}
           onClick={onConfirmAll}
           className={BTN_PRIMARY}
         >
-          {t('सब सही है', 'Everything is right')}
+          {allResolved
+            ? t('सब सही है — आगे बढ़ें', 'Everything confirmed — continue')
+            : t('पहले सभी चेतावनी / अंतर की पुष्टि करें', 'Confirm flagged fields and conflicts first')}
         </button>
       </FixedBottomAction>
     </div>
@@ -684,46 +720,98 @@ export function ConfirmDetailsScreen({
 
 export function MissingInfoScreen({
   lang,
-  schemeId,
-  answers,
-  onAnswer,
+  speakingSpeed,
+  questions,
+  voiceAnswers,
+  onSubmitAnswer,
   onFinish,
 }: {
   lang: Lang
-  schemeId: string
-  answers: MissingAnswers
-  onAnswer: (next: MissingAnswers) => void
+  speakingSpeed: SpeakingSpeed
+  questions: ApiFollowUpQuestion[]
+  voiceAnswers: Record<string, string>
+  onSubmitAnswer: (field: string, value: string, source: 'voice' | 'button' | 'text') => void
   onFinish: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const scheme = SCHEMES.find((s) => s.id === schemeId) ?? SCHEMES[0]
   const [qIdx, setQIdx] = useState(0)
   const [listening, setListening] = useState(false)
+  const [voiceError, setVoiceError] = useState<ErrorCode | null>(null)
+  const [numberInput, setNumberInput] = useState('')
   const recRef = useRef<SpeechRecognizer | null>(null)
 
-  const q = scheme.questions[qIdx]
-  const currentVal = answers[q.key]
+  useEffect(() => {
+    return () => {
+      recRef.current?.abort()
+      stopEngineSpeech()
+    }
+  }, [])
 
-  function choose(val: 'yes' | 'no' | 'unknown') {
-    const next = { ...answers, [q.key]: val }
-    onAnswer(next)
-    if (qIdx < scheme.questions.length - 1) {
-      setQIdx(qIdx + 1)
+  if (questions.length === 0) {
+    return (
+      <div className={`${CARD_CLASS} space-y-4`}>
+        <h2 className="text-[24px] font-bold text-vn-text">
+          {t('सभी ज़रूरी सवाल पूरे हैं।', 'All required questions are answered.')}
+        </h2>
+        <button type="button" onClick={onFinish} className={BTN_PRIMARY}>
+          {t('पात्रता जाँचें', 'Check eligibility')}
+        </button>
+      </div>
+    )
+  }
+
+  const safeIdx = Math.min(qIdx, questions.length - 1)
+  const q = questions[safeIdx]
+  const currentVal = voiceAnswers[q.field] ?? ''
+
+  function advanceWith(value: string, source: 'voice' | 'button' | 'text') {
+    onSubmitAnswer(q.field, value, source)
+    setNumberInput('')
+    setVoiceError(null)
+    if (safeIdx < questions.length - 1) {
+      setQIdx(safeIdx + 1)
     } else {
       onFinish()
     }
   }
 
-  function speakAnswer() {
+  function startMic() {
+    setVoiceError(null)
     recRef.current?.abort()
-    const rec = createSpeechRecognizer(
+    const rec = listenForStructuredAnswer(
       lang,
-      (val) => {
-        if (/^(हाँ|हां|yes)/i.test(val)) choose('yes')
-        else if (/^(नहीं|no)/i.test(val)) choose('no')
-        else choose('unknown')
+      (choice, rawTranscript, recognized) => {
+        if (q.field === 'monthly_pension') {
+          const num = rawTranscript.replace(/[^\d.]/g, '')
+          if (num) {
+            advanceWith(num, 'voice')
+            return
+          }
+        }
+        if (q.field === 'farmer_category') {
+          if (/tenant|किराये|ठेका/i.test(rawTranscript)) {
+            advanceWith('tenant', 'voice')
+            return
+          }
+          if (/share|बटाई/i.test(rawTranscript)) {
+            advanceWith('sharecropper', 'voice')
+            return
+          }
+          if (/owner|भूमिस्वामी|स्वयं/i.test(rawTranscript)) {
+            advanceWith('owner', 'voice')
+            return
+          }
+        }
+        if (!recognized) {
+          setVoiceError('speech_not_understood')
+        } else {
+          advanceWith(choice, 'voice')
+        }
       },
-      () => setListening(false),
+      (err) => {
+        setVoiceError(err)
+        setListening(false)
+      },
       () => setListening(false),
     )
     if (rec) {
@@ -736,18 +824,30 @@ export function MissingInfoScreen({
   return (
     <div className="space-y-5">
       <div className="rounded-[12px] border-2 border-vn-border bg-white px-4 py-3 text-[18px] font-bold text-vn-green">
-        {t(`सवाल ${qIdx + 1} / ${scheme.questions.length}`, `Question ${qIdx + 1} / ${scheme.questions.length}`)}
+        {t(
+          `सवाल ${safeIdx + 1} / ${questions.length}`,
+          `Question ${safeIdx + 1} / ${questions.length}`,
+        )}
       </div>
 
       <div className={`${CARD_CLASS} space-y-5`}>
         <h2 className="text-[24px] font-bold text-vn-text">
-          {t(q.textHi, q.textEn)}
+          {t(q.question_hi, q.question_en)}
         </h2>
+
+        <button
+          type="button"
+          onClick={() => speakEnginePrompt(q.question_hi, q.question_en, lang, speakingSpeed)}
+          className={BTN_SECONDARY}
+        >
+          <Icon name="speaker" size={22} />
+          <span>{t('सवाल सुनें', 'Hear question')}</span>
+        </button>
 
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={speakAnswer}
+            onClick={startMic}
             aria-label={t('बोलकर जवाब दें', 'Answer by speaking')}
             className="grid size-[96px] place-items-center rounded-full bg-vn-marigold text-vn-text border-4 border-vn-text"
           >
@@ -757,29 +857,86 @@ export function MissingInfoScreen({
         <p className="text-center text-[16px] text-vn-muted">
           {listening
             ? t('सुन रहा हूँ… हाँ, नहीं या पता नहीं बोलें', 'Listening… say Yes, No, or Not sure')
-            : t('माइक दबाकर बोलें या नीचे दबाएँ', 'Tap mic to speak or tap below')}
+            : t('माइक दबाकर बोलें या नीचे विकल्प चुनें', 'Tap mic to speak or tap options below')}
         </p>
 
-        <div className="space-y-3">
-          {(
-            [
-              ['yes', 'हाँ', 'Yes'],
-              ['no', 'नहीं', 'No'],
-              ['unknown', 'पता नहीं', 'Not sure'],
-            ] as const
-          ).map(([val, hi, en]) => (
+        {voiceError && (
+          <ErrorNotice code={voiceError} lang={lang} onRetry={startMic} />
+        )}
+
+        {q.field === 'farmer_category' ? (
+          <div className="space-y-3">
+            {(
+              [
+                ['owner', 'भूमिस्वामी', 'Landowner'],
+                ['tenant', 'किरायेदार (ठेका)', 'Tenant farmer'],
+                ['sharecropper', 'बटाईदार', 'Sharecropper'],
+                ['not_sure', 'पता नहीं', 'Not sure'],
+              ] as const
+            ).map(([val, hi, en]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => advanceWith(val, 'button')}
+                className={currentVal === val ? BTN_PRIMARY : BTN_SECONDARY}
+              >
+                {t(hi, en)}
+              </button>
+            ))}
+          </div>
+        ) : q.field === 'monthly_pension' ? (
+          <div className="space-y-3">
+            <input
+              type="number"
+              min="0"
+              value={numberInput}
+              onChange={(e) => setNumberInput(e.target.value)}
+              placeholder={t('मासिक पेंशन ₹ (नहीं तो 0)', 'Monthly pension ₹ (0 if none)')}
+              className={INPUT_CLASS}
+            />
             <button
-              key={val}
               type="button"
-              onClick={() => choose(val)}
-              className={
-                currentVal === val ? BTN_PRIMARY : BTN_SECONDARY
-              }
+              disabled={numberInput.trim() === ''}
+              onClick={() => advanceWith(numberInput.trim(), 'text')}
+              className={BTN_PRIMARY}
             >
-              {t(hi, en)}
+              {t('जवाब दर्ज करें', 'Save answer')}
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              onClick={() => advanceWith('0', 'button')}
+              className={BTN_SECONDARY}
+            >
+              {t('कोई पेंशन नहीं (0)', 'No pension (0)')}
+            </button>
+            <button
+              type="button"
+              onClick={() => advanceWith('not_sure', 'button')}
+              className={BTN_SECONDARY}
+            >
+              {t('पता नहीं', 'Not sure')}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {(
+              [
+                ['yes', 'हाँ', 'Yes'],
+                ['no', 'नहीं', 'No'],
+                ['not_sure', 'पता नहीं', 'Not sure'],
+              ] as const
+            ).map(([val, hi, en]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => advanceWith(val, 'button')}
+                className={currentVal === val ? BTN_PRIMARY : BTN_SECONDARY}
+              >
+                {t(hi, en)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
