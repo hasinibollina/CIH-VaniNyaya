@@ -188,14 +188,25 @@ export function ListeningScreen({
     initialQuery ? 'review' : 'listening',
   )
   const recRef = useRef<SpeechRecognizer | null>(null)
+  const transcriptRef = useRef(initialQuery)
+
+  useEffect(() => {
+    transcriptRef.current = transcript
+  }, [transcript])
 
   function beginListening() {
+    recRef.current?.abort()
+    recRef.current = null
     setErrorCode(null)
     setTranscript('')
+    transcriptRef.current = ''
     setPhase('listening')
     const rec = createSpeechRecognizer(
       lang,
-      (text) => setTranscript(text),
+      (text) => {
+        transcriptRef.current = text
+        setTranscript(text)
+      },
       (err) => {
         setErrorCode(err)
         setListening(false)
@@ -208,8 +219,14 @@ export function ListeningScreen({
     )
     if (rec) {
       recRef.current = rec
-      setListening(true)
-      rec.start()
+      try {
+        setListening(true)
+        rec.start()
+      } catch {
+        setListening(false)
+        setErrorCode('mic_denied')
+        setPhase('review')
+      }
     }
   }
 
@@ -219,15 +236,17 @@ export function ListeningScreen({
     }
     return () => {
       recRef.current?.abort()
+      recRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function stopListening() {
     recRef.current?.abort()
+    recRef.current = null
     setListening(false)
     setPhase('review')
-    if (!transcript.trim() && !errorCode) {
+    if (!transcriptRef.current.trim() && !errorCode) {
       setErrorCode('speech_not_understood')
     }
   }

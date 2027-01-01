@@ -411,7 +411,9 @@ export function PreviewScreen({
             <Icon name="doc" size={40} />
             <p className="text-[20px] font-bold text-vn-text">{meta.fileName}</p>
             <p className="text-[16px] text-vn-muted">
-              {t(`PDF · सभी ${meta.pageCount} पेज तैयार`, `PDF · All ${meta.pageCount} pages ready`)}
+              {meta.pageCount > 0
+                ? t(`PDF · सभी ${meta.pageCount} पेज तैयार`, `PDF · All ${meta.pageCount} pages ready`)
+                : t('PDF · भेजने के लिए तैयार', 'PDF · Ready to upload')}
             </p>
           </div>
         ) : previewUrl ? (
@@ -579,19 +581,38 @@ export function ConfirmDetailsScreen({
     { key: 'crop_details', labelHi: 'फसल विवरण', labelEn: 'Crop details' },
   ]
 
+  useEffect(() => {
+    return () => {
+      recRef.current?.abort()
+      recRef.current = null
+    }
+  }, [])
+
   function startVoiceEdit(fieldKey: string) {
+    if (listening && editingField === fieldKey) {
+      recRef.current?.abort()
+      recRef.current = null
+      setListening(false)
+      return
+    }
     recRef.current?.abort()
+    recRef.current = null
     const rec = createSpeechRecognizer(
       lang,
       (val) => setDraftVal(val),
       () => setListening(false),
       () => setListening(false),
+      { interimResults: false },
     )
     if (rec) {
       recRef.current = rec
       setEditingField(fieldKey)
-      setListening(true)
-      rec.start()
+      try {
+        setListening(true)
+        rec.start()
+      } catch {
+        setListening(false)
+      }
     }
   }
 
@@ -904,8 +925,15 @@ export function MissingInfoScreen({
   }
 
   function startMic() {
+    if (listening) {
+      recRef.current?.abort()
+      recRef.current = null
+      setListening(false)
+      return
+    }
     setVoiceError(null)
     recRef.current?.abort()
+    recRef.current = null
     const rec = listenForStructuredAnswer(
       lang,
       (choice, rawTranscript, recognized) => {
@@ -944,8 +972,13 @@ export function MissingInfoScreen({
     )
     if (rec) {
       recRef.current = rec
-      setListening(true)
-      rec.start()
+      try {
+        setListening(true)
+        rec.start()
+      } catch {
+        setListening(false)
+        setVoiceError('mic_denied')
+      }
     }
   }
 

@@ -1,7 +1,13 @@
 import type { ErrorCode, Lang, SpeakingSpeed } from '../types'
 
 type SpeechResult = {
-  results: ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>
+  results: ArrayLike<
+    ArrayLike<{ transcript: string; confidence?: number }> & { isFinal?: boolean }
+  >
+}
+
+export interface SpeechRecognizerOptions {
+  interimResults?: boolean
 }
 
 export interface SpeechRecognizer {
@@ -37,7 +43,11 @@ export function speakText(
 
 export function stopSpeaking(): void {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel()
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      // Ignore synthesis cancel errors in unsupported browsers
+    }
   }
 }
 
@@ -46,6 +56,7 @@ export function createSpeechRecognizer(
   onTranscript: (text: string) => void,
   onError: (code: ErrorCode) => void,
   onEnd: () => void,
+  options?: SpeechRecognizerOptions,
 ): SpeechRecognizer | null {
   if (typeof window === 'undefined') return null
   const win = window as unknown as {
@@ -59,23 +70,30 @@ export function createSpeechRecognizer(
   }
   try {
     const rec = new Ctor()
+    const useInterim = options?.interimResults ?? true
     rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
-    rec.interimResults = true
+    rec.interimResults = useInterim
     rec.continuous = false
-    let gotResult = false
+    let ended = false
 
     rec.onresult = (event) => {
       const lastIdx = event.results.length - 1
       if (lastIdx >= 0) {
-        const text = event.results[lastIdx]?.[0]?.transcript?.trim() ?? ''
+        const resultItem = event.results[lastIdx]
+        if (!useInterim && resultItem?.isFinal === false) {
+          return
+        }
+        const text = resultItem?.[0]?.transcript?.trim() ?? ''
         if (text) {
-          gotResult = true
           onTranscript(text)
         }
       }
     }
     rec.onerror = (event) => {
       const err = event?.error ?? ''
+      if (err === 'aborted') {
+        return
+      }
       if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
         onError('mic_denied')
       } else {
@@ -83,9 +101,8 @@ export function createSpeechRecognizer(
       }
     }
     rec.onend = () => {
-      if (!gotResult) {
-        onEnd()
-      } else {
+      if (!ended) {
+        ended = true
         onEnd()
       }
     }
@@ -126,6 +143,10 @@ export async function processDocumentFile(
     return { ok: false, errorCode: 'unsupported_format' }
   }
 
+  if (file.size === 0) {
+    return { ok: false, errorCode: 'processing_failed' }
+  }
+
   if (file.size > MAX_FILE_BYTES) {
     return { ok: false, errorCode: 'file_too_large' }
   }
@@ -139,7 +160,7 @@ export async function processDocumentFile(
       fileType: file.type || 'application/pdf',
       fileSize: file.size,
       isPdf: true,
-      pageCount: 2,
+      pageCount: 0,
       issueHint: null,
     }
   }

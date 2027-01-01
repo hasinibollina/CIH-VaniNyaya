@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parent
 LAND_RECORD_DIR = REPO_ROOT / "land_record_module"
-for path_str in (str(REPO_ROOT), str(BACKEND_DIR), str(LAND_RECORD_DIR)):
+for path_str in (str(REPO_ROOT), str(BACKEND_DIR)):
     if path_str not in sys.path:
         sys.path.insert(0, path_str)
 
@@ -24,16 +24,70 @@ from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
     ExtractionResponseInput,
     LandRecordInput,
 )
-from app.api.routes import (  # noqa: E402
-    ALLOWED_EXTENSIONS as OCR_ALLOWED_EXTENSIONS,
+
+
+def _import_land_record_symbols():
+    """
+    Import land_record_module's OCR pipeline safely even if another top-level
+    `app` package (e.g. eligibility_module/app) is already loaded in sys.modules.
+    """
+    saved_app_modules = {
+        k: sys.modules.pop(k)
+        for k in list(sys.modules.keys())
+        if k == "app" or k.startswith("app.")
+    }
+    lr_str = str(LAND_RECORD_DIR)
+    inserted = False
+    if lr_str not in sys.path:
+        sys.path.insert(0, lr_str)
+        inserted = True
+    try:
+        from app.api.routes import (
+            ALLOWED_EXTENSIONS as _ALLOWED_EXTENSIONS,
+            _build_b1_response as _b1_resp,
+            _build_khasra_response as _khasra_resp,
+            _load_uploaded_images as _load_imgs,
+            _run_ocr_on_pages as _run_ocr,
+            classify_document as _classify_doc,
+        )
+        from app.extraction.b1_extractor import RENDER_DPI as _B1_RENDER_DPI
+        from app.integration.eligibility_bridge import (
+            transform_ocr_to_land_records as _transform_records,
+        )
+
+        return (
+            _ALLOWED_EXTENSIONS,
+            _b1_resp,
+            _khasra_resp,
+            _load_imgs,
+            _run_ocr,
+            _classify_doc,
+            _B1_RENDER_DPI,
+            _transform_records,
+        )
+    finally:
+        if inserted and lr_str in sys.path:
+            sys.path.remove(lr_str)
+        for k in list(sys.modules.keys()):
+            if k == "app" or k.startswith("app."):
+                sys.modules.pop(k, None)
+        sys.modules.update(saved_app_modules)
+
+
+(
+    OCR_ALLOWED_EXTENSIONS,
     _build_b1_response,
     _build_khasra_response,
     _load_uploaded_images,
     _run_ocr_on_pages,
     classify_document,
+    B1_RENDER_DPI,
+    transform_ocr_to_land_records,
+) = _import_land_record_symbols()
+from ocr_service import (  # noqa: E402
+    _parse_fields_from_text as _parse_text_fields,
+    extract_land_record_from_bytes as _extract_text_fallback,
 )
-from app.extraction.b1_extractor import RENDER_DPI as B1_RENDER_DPI  # noqa: E402
-from app.integration.eligibility_bridge import transform_ocr_to_land_records  # noqa: E402
 from otp_service import (  # noqa: E402
     OtpActionResponse,
     PlatformOtpService,
@@ -122,6 +176,31 @@ async def extract_uploaded_land_record(
         document_type = classify_document(first_page_text)
 
         if document_type == "Unknown":
+            # Secondary fallback for key-value/English Khasra or B-1 text layouts
+            # (e.g. non-Bhulekh digital summaries) using the existing ocr_service parser.
+            all_text = "\n".join(
+                p.get("text", "") for p in ocr_data.get("pages", []) if p.get("text")
+            ).strip()
+            all_words = [
+                {"word": w.get("text", ""), "conf": w.get("confidence", 0.0)}
+                for p in ocr_data.get("pages", [])
+                for w in p.get("words", [])
+            ]
+            avg_conf = (
+                sum(w["conf"] for w in all_words) / len(all_words)
+                if all_words
+                else 0.0
+            )
+            if all_text:
+                text_record = _parse_text_fields(all_text, filename, all_words, avg_conf)
+                if text_record.document_type in ("Khasra", "B-1"):
+                    # Re-parse with ocr_service's English-primary OCR for accurate digits
+                    return _extract_text_fallback(
+                        file_bytes=content,
+                        filename=filename,
+                        content_type=file.content_type,
+                    )
+
             return ExtractionResponseInput(
                 success=False,
                 filename=filename,

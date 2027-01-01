@@ -16,10 +16,11 @@ export function parseVoiceYesNoNotSure(transcript: string): {
   if (!cleaned) {
     return { choice: 'not_sure', recognized: false }
   }
-  if (/^(हाँ|हां|जी|सही|yes|yeah|yep|true|correct|ok)\b/i.test(cleaned)) {
+  // Avoid ASCII-only \b because Devanagari characters are non-\w in JS RegExp.
+  if (/^(हाँ|हां|जी|सही|yes|yeah|yep|true|correct|ok)(?:$|[\s.,!?।])/i.test(cleaned)) {
     return { choice: 'yes', recognized: true }
   }
-  if (/^(नहीं|ना|गलत|no|nope|false|incorrect)\b/i.test(cleaned)) {
+  if (/^(नहीं|ना|गलत|no|nope|false|incorrect)(?:$|[\s.,!?।])/i.test(cleaned)) {
     return { choice: 'no', recognized: true }
   }
   if (/(पता नहीं|मालूम नहीं|not sure|unsure|don't know|dont know|maybe)/i.test(cleaned)) {
@@ -55,5 +56,6 @@ export function listenForStructuredAnswer(
     },
     onError,
     onEnd,
+    { interimResults: false },
   )
 }
