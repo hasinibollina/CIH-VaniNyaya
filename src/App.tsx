@@ -3,9 +3,7 @@ import { createInitialDraft, SAMPLE_OCR_EXTRACTION, SCHEMES } from './data/mockD
 import {
   evaluateAllSchemes,
   extractDocumentViaOcrApi,
-  fetchRegisteredProfiles,
   fetchSchemeCatalog,
-  saveRegisteredProfile,
 } from './lib/api'
 import { clearDraft, loadDraft, saveDraft } from './lib/db'
 import { speakText, stopSpeaking } from './lib/speech'
@@ -60,10 +58,7 @@ import type {
   DocKey,
   DraftState,
   ExtractionResponsePayload,
-  FarmerProfile,
   Lang,
-  ProfileSessionSnapshot,
-  RegisteredProfile,
   ScreenId,
   UploadedDocMeta,
 } from './types'
@@ -127,12 +122,6 @@ export default function App() {
     const hash = window.location.hash.replace('#', '')
     return Boolean(hash && hash !== 'home')
   })
-  const [profiles, setProfiles] = useState<RegisteredProfile[]>([])
-  const [profileSyncInfo, setProfileSyncInfo] = useState<{
-    synced: boolean
-    setupRequired: boolean
-    message: string
-  } | null>(null)
 
   const [tempDocMeta, setTempDocMeta] = useState<UploadedDocMeta>({
     docKey: 'khasra',
@@ -166,24 +155,9 @@ export default function App() {
     }
   }, [])
 
-  const loadProfiles = useCallback(async () => {
-    try {
-      const res = await fetchRegisteredProfiles()
-      setProfiles(res.profiles)
-      setProfileSyncInfo({
-        synced: res.supabase_synced,
-        setupRequired: res.supabase_setup_required,
-        message: res.message,
-      })
-    } catch {
-      // Keep local state if backend is temporarily unreachable
-    }
-  }, [])
-
   useEffect(() => {
     let active = true
     void loadCatalog()
-    void loadProfiles()
     void loadDraft().then((saved) => {
       if (!active) return
       const hashScreen = window.location.hash.replace('#', '') as ScreenId
@@ -215,7 +189,7 @@ export default function App() {
       active = false
       authListener.subscription.unsubscribe()
     }
-  }, [loadCatalog, loadProfiles])
+  }, [loadCatalog])
 
   useEffect(() => {
     if (!hydrated) return
@@ -268,159 +242,6 @@ export default function App() {
     window.location.hash = next
     window.scrollTo(0, 0)
   }, [])
-
-  function extractProfileSnapshot(d: DraftState): ProfileSessionSnapshot {
-    return {
-      phone: d.phone,
-      email: d.email,
-      farmer: d.farmer,
-      selectedSchemeId: d.selectedSchemeId,
-      spokenQuery: d.spokenQuery,
-      uploadedDocs: d.uploadedDocs,
-      activeDocKey: d.activeDocKey,
-      extracted: d.extracted,
-      missingAnswers: d.missingAnswers,
-      verdict: d.verdict,
-      ocrRecord: d.ocrRecord,
-      ocrConfirmedFields: d.ocrConfirmedFields,
-      ocrFieldOverrides: d.ocrFieldOverrides,
-      conflictResolutions: d.conflictResolutions,
-      voiceAnswersByField: d.voiceAnswersByField,
-      voiceAnswerSources: d.voiceAnswerSources,
-      batchEligibility: d.batchEligibility,
-      preparedApplication: d.preparedApplication,
-      portalStatus: d.portalStatus,
-    }
-  }
-
-  async function persistFarmerToSupabase(
-    farmer: FarmerProfile,
-    overrides?: {
-      id?: string | null
-      phone?: string
-      email?: string
-      lang?: Lang
-      lastSchemeId?: string
-      lastAppRef?: string
-    },
-  ) {
-    const cleanName = farmer.fullName.trim() || 'Farmer'
-    try {
-      const res = await saveRegisteredProfile({
-        id: overrides?.id ?? draft.activeProfileId,
-        full_name: cleanName,
-        mobile: (overrides?.phone ?? draft.phone) || null,
-        email: (overrides?.email ?? draft.email) || null,
-        state: farmer.state || null,
-        district: farmer.district || null,
-        tehsil: farmer.tehsil || null,
-        village: farmer.village || null,
-        pincode: farmer.pincode || null,
-        ownership: farmer.ownership || null,
-        area: farmer.area || null,
-        unit: farmer.unit || null,
-        is_non_farmer: farmer.isNonFarmer,
-        preferred_lang: overrides?.lang ?? draft.lang,
-        last_scheme_id: overrides?.lastSchemeId ?? null,
-        last_application_ref: overrides?.lastAppRef ?? null,
-      })
-      setProfileSyncInfo({
-        synced: res.supabase_synced,
-        setupRequired: res.supabase_setup_required,
-        message: res.message,
-      })
-      setProfiles((prev) => [
-        res.profile,
-        ...prev.filter((p) => p.id !== res.profile.id),
-      ])
-      setDraft((d) => ({ ...d, activeProfileId: res.profile.id }))
-    } catch {
-      // Keep local draft intact if backend save fails
-    }
-  }
-
-  function handleSwitchProfile(profile: RegisteredProfile) {
-    stopSpeaking()
-    setCheckError(null)
-    setDraft((d) => {
-      const nextSessions = d.activeProfileId
-        ? { ...d.profileSessions, [d.activeProfileId]: extractProfileSnapshot(d) }
-        : { ...d.profileSessions }
-      const saved = nextSessions[profile.id]
-      const base = createInitialDraft()
-      const hydratedFarmer: FarmerProfile = saved?.farmer ?? {
-        ...base.farmer,
-        fullName: profile.full_name,
-        state: profile.state || base.farmer.state,
-        district: profile.district || '',
-        tehsil: profile.tehsil || '',
-        village: profile.village || '',
-        pincode: profile.pincode || '',
-        ownership: (profile.ownership as FarmerProfile['ownership']) || '',
-        area: profile.area || '',
-        unit: (profile.unit as FarmerProfile['unit']) || 'hectare',
-        isNonFarmer: Boolean(profile.is_non_farmer),
-        completed: true,
-      }
-      return {
-        ...d,
-        activeProfileId: profile.id,
-        profileSessions: nextSessions,
-        phone: saved?.phone ?? profile.mobile ?? '',
-        email: saved?.email ?? profile.email ?? '',
-        farmer: hydratedFarmer,
-        selectedSchemeId: saved?.selectedSchemeId ?? base.selectedSchemeId,
-        spokenQuery: saved?.spokenQuery ?? '',
-        uploadedDocs: saved?.uploadedDocs ?? base.uploadedDocs,
-        activeDocKey: saved?.activeDocKey ?? 'khasra',
-        extracted: saved?.extracted ?? base.extracted,
-        missingAnswers: saved?.missingAnswers ?? base.missingAnswers,
-        verdict: saved?.verdict ?? '',
-        ocrRecord: saved?.ocrRecord ?? null,
-        ocrConfirmedFields: saved?.ocrConfirmedFields ?? [],
-        ocrFieldOverrides: saved?.ocrFieldOverrides ?? {},
-        conflictResolutions: saved?.conflictResolutions ?? [],
-        voiceAnswersByField: saved?.voiceAnswersByField ?? {},
-        voiceAnswerSources: saved?.voiceAnswerSources ?? {},
-        batchEligibility: saved?.batchEligibility ?? null,
-        preparedApplication: saved?.preparedApplication ?? null,
-        portalStatus: saved?.portalStatus ?? null,
-        regStep: 1,
-        currentScreen: 'home',
-      }
-    })
-    setSchemeFilterIds([])
-    window.location.hash = 'home'
-    window.scrollTo(0, 0)
-  }
-
-  function handleStartNewFarmer(openRegistration = true) {
-    stopSpeaking()
-    setCheckError(null)
-    setTempFile(null)
-    setTempPreviewUrl('')
-    setDraft((d) => {
-      const nextSessions = d.activeProfileId
-        ? { ...d.profileSessions, [d.activeProfileId]: extractProfileSnapshot(d) }
-        : { ...d.profileSessions }
-      const fresh = createInitialDraft()
-      return {
-        ...fresh,
-        lang: d.lang,
-        textSize: d.textSize,
-        speakingSpeed: d.speakingSpeed,
-        applications: d.applications,
-        profileSessions: nextSessions,
-        activeProfileId: null,
-        regStep: 1,
-        currentScreen: openRegistration ? 'registration' : 'home',
-      }
-    })
-    setSchemeFilterIds([])
-    const target: ScreenId = openRegistration ? 'registration' : 'home'
-    window.location.hash = target
-    window.scrollTo(0, 0)
-  }
 
   function upsertIncompleteApp(
     d: DraftState,
@@ -769,13 +590,11 @@ export default function App() {
             onNonFarmer={() => {
               const updated = { ...draft.farmer, isNonFarmer: true, completed: true }
               setSchemeFilterIds(['PM_MUDRA'])
-              void persistFarmerToSupabase(updated)
               navigate('schemes', { farmer: updated })
             }}
             onComplete={() => {
               const updated = { ...draft.farmer, completed: true }
               setSchemeFilterIds([])
-              void persistFarmerToSupabase(updated)
               navigate('home', { farmer: updated })
             }}
           />
@@ -786,12 +605,6 @@ export default function App() {
             lang={lang}
             userName={draft.farmer.fullName}
             unfinishedApp={unfinishedApp}
-            profiles={profiles}
-            activeProfileId={draft.activeProfileId}
-            profileSyncInfo={profileSyncInfo}
-            onSwitchProfile={handleSwitchProfile}
-            onNewProfile={() => handleStartNewFarmer(true)}
-            onEditActiveProfile={() => navigate('registration', { regStep: 1 })}
             onToggleLang={() =>
               setDraft((d) => ({ ...d, lang: d.lang === 'hi' ? 'en' : 'hi' }))
             }
@@ -1132,10 +945,6 @@ export default function App() {
                 detailsSummaryHi: portalStatus.message_hi,
                 detailsSummaryEn: portalStatus.message_en,
               }
-              void persistFarmerToSupabase(draft.farmer, {
-                lastSchemeId: draft.selectedSchemeId,
-                lastAppRef: appNo,
-              })
               navigate('finished', {
                 portalStatus,
                 applications: [submitted, ...others],
@@ -1160,10 +969,7 @@ export default function App() {
               draft.selectedSchemeId
             }
             portalStatus={draft.portalStatus}
-            profiles={profiles}
-            activeProfileId={draft.activeProfileId}
-            onSwitchProfile={handleSwitchProfile}
-            onNewFarmer={() => handleStartNewFarmer(true)}
+            onClearSession={() => void handleClearAllAndReset('home')}
             onSave={(appNo) => {
               const others = draft.applications.filter(
                 (a) => a.schemeId !== draft.selectedSchemeId,

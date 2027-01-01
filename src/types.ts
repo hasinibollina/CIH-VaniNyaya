@@ -313,67 +313,7 @@ export interface ApplicationRecord {
   detailsSummaryEn: string
 }
 
-export interface RegisteredProfile {
-  id: string
-  full_name: string
-  mobile?: string | null
-  email?: string | null
-  state?: string | null
-  district?: string | null
-  tehsil?: string | null
-  village?: string | null
-  pincode?: string | null
-  ownership?: string | null
-  area?: string | null
-  unit?: string | null
-  is_non_farmer: boolean
-  preferred_lang?: Lang | string
-  last_scheme_id?: string | null
-  last_application_ref?: string | null
-  updated_at?: string
-  synced_to_supabase?: boolean
-}
-
-export interface ApiProfileListResponse {
-  count: number
-  profiles: RegisteredProfile[]
-  supabase_synced: boolean
-  supabase_setup_required: boolean
-  message: string
-}
-
-export interface ApiProfileSaveResponse {
-  profile: RegisteredProfile
-  supabase_synced: boolean
-  supabase_setup_required: boolean
-  message: string
-}
-
-export interface ProfileSessionSnapshot {
-  phone: string
-  email: string
-  farmer: FarmerProfile
-  selectedSchemeId: string
-  spokenQuery: string
-  uploadedDocs: Record<DocKey, boolean>
-  activeDocKey: DocKey
-  extracted: ExtractedDocDetails
-  missingAnswers: MissingAnswers
-  verdict: EligibilityVerdict | ''
-  ocrRecord: OcrLandRecordPayload | null
-  ocrConfirmedFields: string[]
-  ocrFieldOverrides: Record<string, string>
-  conflictResolutions: DraftState['conflictResolutions']
-  voiceAnswersByField: DraftState['voiceAnswersByField']
-  voiceAnswerSources: DraftState['voiceAnswerSources']
-  batchEligibility: ApiEligibilityBatchResponse | null
-  preparedApplication: ApiApplicationPrepareResponse | null
-  portalStatus: ApiPortalWorkflowResponse | null
-}
-
 export interface DraftState {
-  activeProfileId: string | null
-  profileSessions: Record<string, ProfileSessionSnapshot>
   lang: Lang
   hasSeenIntro: boolean
   phone: string

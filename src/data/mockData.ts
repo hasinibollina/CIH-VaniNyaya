@@ -456,8 +456,6 @@ export const SAMPLE_OCR_EXTRACTION: ExtractionResponsePayload = {
 
 export function createInitialDraft(): DraftState {
   return {
-    activeProfileId: null,
-    profileSessions: {},
     lang: 'en',
     hasSeenIntro: true,
     phone: '',

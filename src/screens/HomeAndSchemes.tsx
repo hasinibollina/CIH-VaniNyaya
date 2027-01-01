@@ -17,7 +17,6 @@ import type {
   ApplicationRecord,
   ErrorCode,
   Lang,
-  RegisteredProfile,
   ScreenId,
 } from '../types'
 
@@ -25,12 +24,6 @@ export function HomeScreen({
   lang,
   userName,
   unfinishedApp,
-  profiles = [],
-  activeProfileId = null,
-  profileSyncInfo = null,
-  onSwitchProfile,
-  onNewProfile,
-  onEditActiveProfile,
   onToggleLang,
   onStartVoice,
   onOpenCategory,
@@ -41,12 +34,6 @@ export function HomeScreen({
   lang: Lang
   userName: string
   unfinishedApp: ApplicationRecord | undefined
-  profiles?: RegisteredProfile[]
-  activeProfileId?: string | null
-  profileSyncInfo?: { synced: boolean; setupRequired: boolean; message: string } | null
-  onSwitchProfile?: (profile: RegisteredProfile) => void
-  onNewProfile?: () => void
-  onEditActiveProfile?: () => void
   onToggleLang: () => void
   onStartVoice: () => void
   onOpenCategory: (cat: 'farming' | 'business' | 'help') => void
@@ -96,90 +83,6 @@ export function HomeScreen({
           >
             {t('आगे बढ़ें', 'Continue')}
           </button>
-        </div>
-      )}
-
-      {(onNewProfile || profiles.length > 0) && (
-        <div className={`${CARD_CLASS} space-y-3`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-[15px] font-bold text-vn-muted">
-                {t('पंजीकृत किसान प्रोफ़ाइल', 'Farmer profiles')}
-              </p>
-              <p className="text-[18px] font-bold text-vn-text">
-                {activeProfileId
-                  ? displayName
-                  : t('अभी कोई सक्रिय प्रोफ़ाइल नहीं', 'No active farmer selected')}
-              </p>
-            </div>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${
-                profileSyncInfo?.synced
-                  ? 'border-vn-green bg-vn-green-soft text-vn-green'
-                  : 'border-vn-amber-border bg-vn-amber text-vn-text'
-              }`}
-            >
-              {profileSyncInfo?.synced
-                ? t('Supabase से जुड़ा', 'Synced with Supabase')
-                : t('स्थानीय बैकअप', 'Saved locally')}
-            </span>
-          </div>
-
-          {profileSyncInfo?.setupRequired && (
-            <p className="rounded-[8px] border border-vn-amber-border bg-vn-amber px-3 py-2 text-[13px] text-vn-text">
-              {t(
-                'क्लाउड सिंक के लिए Supabase SQL Editor में supabase_schema.sql एक बार चलाएँ।',
-                'Run supabase_schema.sql once in Supabase SQL Editor to sync across devices.',
-              )}
-            </p>
-          )}
-
-          {profiles.length > 0 && onSwitchProfile && (
-            <div className="flex flex-wrap gap-2">
-              {profiles.map((p) => {
-                const isActive = p.id === activeProfileId
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onSwitchProfile(p)}
-                    className={`min-h-[42px] rounded-[10px] border-2 px-3 py-1.5 text-left text-[14px] font-bold ${
-                      isActive
-                        ? 'border-vn-green bg-vn-green text-white'
-                        : 'border-vn-border bg-vn-bg text-vn-text'
-                    }`}
-                  >
-                    <span>{p.full_name}</span>
-                    {(p.village || p.district) && (
-                      <span className="ml-1 opacity-80">
-                        · {p.village || p.district}
-                      </span>
-                    )}
-                    {p.last_application_ref && (
-                      <span className="ml-1.5 rounded bg-black/15 px-1.5 py-0.5 text-[11px]">
-                        ✓ {p.last_application_ref}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            {onNewProfile && (
-              <button type="button" onClick={onNewProfile} className={BTN_SECONDARY}>
-                {t('+ नया किसान जोड़ें', '+ New farmer profile')}
-              </button>
-            )}
-            {onEditActiveProfile && (
-              <button type="button" onClick={onEditActiveProfile} className={BTN_SECONDARY}>
-                {userName.trim()
-                  ? t('प्रोफ़ाइल बदलें / अपडेट करें', 'Edit / Save profile')
-                  : t('किसान पंजीकरण करें', 'Register farmer')}
-              </button>
-            )}
-          </div>
         </div>
       )}
 
