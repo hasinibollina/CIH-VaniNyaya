@@ -7,6 +7,7 @@ import numpy as np
 import pytesseract
 from pytesseract import Output
 
+from app.ocr.hindi_ocr import configure_tesseract_cmd
 from app.preprocessing.pdf_converter import convert_pdf_to_images
 from app.preprocessing.image_cleaner import clean_image_grayscale_upscale
 
@@ -15,9 +16,7 @@ PDF_PATH = Path("samples/b1_sample.pdf")
 RENDER_DPI = 300
 REVIEW_CONFIDENCE_THRESHOLD = 0.65
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+configure_tesseract_cmd()
 
 RELATION_KEYWORDS = ("पिता", "पति", "पुत्र", "पुत्री", "बेवा", "माता")
 AREA_UNITS = ("हेक्टेयर", "वर्गमीटर", "वर्ग मीटर", "एकड़")

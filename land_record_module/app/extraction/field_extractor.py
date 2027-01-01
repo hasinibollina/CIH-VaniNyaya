@@ -5,6 +5,7 @@ import cv2
 import pytesseract
 from pytesseract import Output
 
+from app.ocr.hindi_ocr import configure_tesseract_cmd
 from app.preprocessing.pdf_converter import convert_pdf_to_images
 from app.preprocessing.image_cleaner import clean_image_grayscale_upscale
 
@@ -24,9 +25,7 @@ CROP_Y_PADDING = 15
 CROP_LEFT_PADDING = 4
 CROP_RIGHT_MARGIN = 12
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+configure_tesseract_cmd()
 
 
 def clean_value(value: str) -> str:

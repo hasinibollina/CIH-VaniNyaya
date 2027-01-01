@@ -5,6 +5,7 @@ import cv2
 import pytesseract
 from pytesseract import Output
 
+from app.ocr.hindi_ocr import configure_tesseract_cmd
 from app.preprocessing.pdf_converter import convert_pdf_to_images
 from app.preprocessing.image_cleaner import clean_image_grayscale_upscale
 
@@ -49,9 +50,7 @@ NON_OWNER_LINE_PREFIXES = RELATION_KEYWORDS | {
     "शासकीय",
 }
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+configure_tesseract_cmd()
 
 
 def is_devanagari(text):
