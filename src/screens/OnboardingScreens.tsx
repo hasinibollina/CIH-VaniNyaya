@@ -196,7 +196,7 @@ export function MobileScreen({
   onSendOtp: (target: string, provider: OtpProviderMode) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [channel, setChannel] = useState<'email' | 'phone'>('phone')
+  const [channel, setChannel] = useState<'email' | 'phone'>('email')
   const [phone, setPhone] = useState(initialPhone)
   const [email, setEmail] = useState(initialEmail ?? '')
   const [errorMsg, setErrorMsg] = useState('')
@@ -384,22 +384,13 @@ export function MobileScreen({
       )}
 
       <FixedBottomAction>
-        <div className="space-y-2">
-          <button
-            type="submit"
-            disabled={!isValid || busy}
-            className={BTN_PRIMARY}
-          >
-            {busy ? t('भेज रहे हैं…', 'Sending…') : t('OTP भेजें', 'Send OTP')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onSendOtp(digits || '9876543210', 'demo')}
-            className={BTN_SECONDARY}
-          >
-            {t('त्वरित डेमो OTP (123456) से आगे बढ़ें', 'Quick Demo OTP (123456)')}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={!isValid || busy}
+          className={BTN_PRIMARY}
+        >
+          {busy ? t('भेज रहे हैं…', 'Sending…') : t('OTP भेजें', 'Send OTP')}
+        </button>
       </FixedBottomAction>
     </form>
   )

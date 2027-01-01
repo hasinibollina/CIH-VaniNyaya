@@ -538,6 +538,66 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
         self.assertEqual(b1_elig.status_code, 200, b1_elig.text)
         self.assertIn("PM_KISAN", b1_elig.json()["ineligible_schemes"])
 
+    def test_portal_email_otp_verify_with_verified_supabase_jwt(self) -> None:
+        from unittest.mock import patch
+        import time
+        import jwt as pyjwt
+        import auth as backend_auth_mod
+
+        prep_resp = self.backend_client.post(
+            "/applications/prepare",
+            json={
+                "scheme_id": "PM_KISAN",
+                "eligibility_request": {
+                    "land_record": self.samples["mp_khasra_valid_hindi"],
+                    "registration_profile": sample_registration().model_dump(),
+                    "voice_responses": eligible_farmer_voice().model_dump(),
+                },
+            },
+        )
+        self.assertEqual(prep_resp.status_code, 200)
+        draft_id = prep_resp.json()["draft_id"]
+
+        unauth_resp = self.backend_client.post(
+            "/portal/otp/verify-email",
+            json={"draft_id": draft_id},
+        )
+        self.assertEqual(unauth_resp.status_code, 401)
+
+        secret = "unit-test-supabase-jwt-secret-key"
+        token = pyjwt.encode(
+            {
+                "sub": "user-uuid-123",
+                "email": "hasinibollina@gmail.com",
+                "aud": "authenticated",
+                "role": "authenticated",
+                "exp": int(time.time()) + 300,
+            },
+            secret,
+            algorithm="HS256",
+        )
+        with patch.object(backend_auth_mod, "SUPABASE_JWT_SECRET", secret):
+            verify_resp = self.backend_client.post(
+                "/portal/otp/verify-email",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"draft_id": draft_id},
+            )
+            self.assertEqual(verify_resp.status_code, 200, verify_resp.text)
+            body = verify_resp.json()
+            self.assertEqual(body["status"], "OTP_VERIFIED")
+            self.assertTrue(body["otp_verified"])
+
+        sub_resp = self.backend_client.post(
+            "/portal/submit",
+            json={
+                "draft_id": draft_id,
+                "applicant_confirmed": True,
+                "submission_channel": "sandbox_simulation",
+            },
+        )
+        self.assertEqual(sub_resp.status_code, 200)
+        self.assertEqual(sub_resp.json()["status"], "SUBMITTED")
+
 
 if __name__ == "__main__":
     unittest.main()

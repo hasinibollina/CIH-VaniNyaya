@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   prepareSchemeApplication,
-  requestGovernmentPortalOtp,
   submitGovernmentApplication,
-  verifyGovernmentPortalOtp,
+  verifyGovernmentPortalEmailOtp,
 } from '../lib/api'
+import { supabase } from '../lib/supabase'
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -459,7 +459,10 @@ export function PortalGateScreen({
   onHelp: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [mobile, setMobile] = useState(defaultMobile)
+  const [email, setEmail] = useState(
+    defaultMobile.includes('@') ? defaultMobile : '',
+  )
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null)
   const [otpCode, setOtpCode] = useState('')
   const [manualRef, setManualRef] = useState('')
   const [applicantConfirmed, setApplicantConfirmed] = useState(false)
@@ -468,26 +471,67 @@ export function PortalGateScreen({
   const [busy, setBusy] = useState(false)
 
   const portalUrl = prepared.portal_info.portal_url || 'https://pmkisan.gov.in/'
+  const cleanEmail = email.trim().toLowerCase()
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
 
   async function handleRequestOtp() {
+    if (!emailValid) {
+      setErrorMsg(t('सही ईमेल पता दर्ज करें।', 'Please enter a valid email address.'))
+      return
+    }
     setErrorMsg('')
     setBusy(true)
     try {
-      const res = await requestGovernmentPortalOtp(prepared.draft_id, mobile)
-      setWorkflow(res)
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true },
+      })
+      if (error) {
+        setErrorMsg(error.message)
+      } else {
+        setOtpSentTo(cleanEmail)
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'OTP request failed')
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to send email OTP.')
     } finally {
       setBusy(false)
     }
   }
 
   async function handleVerifyOtp() {
+    const targetEmail = otpSentTo || cleanEmail
+    const token = otpCode.trim()
+    if (!targetEmail || token.length < 6) {
+      setErrorMsg(
+        t('ईमेल में आया 6 अंकों का OTP दर्ज करें।', 'Enter the 6-digit OTP sent to your email.'),
+      )
+      return
+    }
     setErrorMsg('')
     setBusy(true)
     try {
-      const res = await verifyGovernmentPortalOtp(prepared.draft_id, otpCode)
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: targetEmail,
+        token,
+        type: 'email',
+      })
+      if (error || !data.session?.access_token) {
+        setErrorMsg(
+          error?.message ||
+            t(
+              'गलत या समाप्त OTP। कृपया ईमेल से ताज़ा कोड डालें।',
+              'Invalid or expired OTP. Please check your email and try again.',
+            ),
+        )
+        return
+      }
+      const res = await verifyGovernmentPortalEmailOtp(
+        prepared.draft_id,
+        data.session.access_token,
+      )
       setWorkflow(res)
+      // Keep shared kiosk/browser login-free by clearing local auth session after verification
+      await supabase.auth.signOut({ scope: 'local' })
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'OTP verification failed')
     } finally {
@@ -548,52 +592,60 @@ export function PortalGateScreen({
 
       <div className={`${CARD_CLASS} space-y-3`}>
         <h3 className="text-[20px] font-bold text-vn-text">
-          {t('1. पोर्टल मोबाइल OTP सत्यापन', '1. Portal mobile OTP verification')}
+          {t('1. ईमेल OTP सत्यापन (Supabase Gmail SMTP)', '1. Real Email OTP verification (Supabase)')}
         </h3>
+        <p className="text-[15px] text-vn-muted">
+          {t(
+            'अपना ईमेल दर्ज करें — आपके इनबॉक्स में असली 6 अंकों का OTP भेजा जाएगा।',
+            'Enter your email address to receive a real 6-digit OTP via Supabase SMTP.',
+          )}
+        </p>
         <input
-          type="text"
-          inputMode="numeric"
-          maxLength={10}
-          value={mobile}
-          onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-          placeholder={t('10 अंकों का पोर्टल मोबाइल नंबर', '10-digit mobile number')}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@gmail.com"
           className={INPUT_CLASS}
         />
         <button
           type="button"
-          disabled={busy || mobile.length !== 10}
+          disabled={busy || !emailValid}
           onClick={() => void handleRequestOtp()}
           className={BTN_SECONDARY}
         >
-          {t('पोर्टल OTP मंगाएं (सैंडबॉक्स)', 'Request portal OTP (sandbox)')}
+          {busy
+            ? t('OTP भेज रहे हैं…', 'Sending OTP…')
+            : otpSentTo
+              ? t('नया ईमेल OTP फिर भेजें', 'Resend Email OTP')
+              : t('ईमेल पर असली OTP भेजें', 'Send Real OTP to Email')}
         </button>
 
-        {workflow?.status === 'PORTAL_OTP_PENDING' && (
+        {otpSentTo && !workflow?.otp_verified && (
           <div className="space-y-2 pt-2">
-            {workflow.sandbox_otp_hint && (
-              <p className="rounded-[8px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
-                {t(
-                  `सैंडबॉक्स परीक्षण OTP: 123456`,
-                  workflow.sandbox_otp_hint,
-                )}
-              </p>
-            )}
+            <p className="rounded-[8px] border border-vn-green bg-vn-green-soft p-3 text-[15px] font-bold text-vn-green">
+              {t(
+                `असली OTP ${otpSentTo} पर भेज दिया गया है। अपना इनबॉक्स (या Spam फ़ोल्डर) जांचें और कोड डालें।`,
+                `Real OTP sent to ${otpSentTo}. Check your inbox (or Spam folder) and enter the code below.`,
+              )}
+            </p>
             <input
               type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={8}
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder={t('6 अंकों का पोर्टल OTP डालें', 'Enter 6-digit portal OTP')}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              placeholder={t('ईमेल में आया 6 अंकों का OTP डालें', 'Enter the 6-digit OTP from your email')}
               className={INPUT_CLASS}
             />
             <button
               type="button"
-              disabled={busy || otpCode.length !== 6}
+              disabled={busy || otpCode.trim().length < 6}
               onClick={() => void handleVerifyOtp()}
               className={BTN_PRIMARY}
             >
-              {t('पोर्टल OTP सत्यापित करें', 'Verify portal OTP')}
+              {busy ? t('जाँच रहे हैं…', 'Verifying…') : t('ईमेल OTP सत्यापित करें', 'Verify Email OTP')}
             </button>
           </div>
         )}

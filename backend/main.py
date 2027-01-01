@@ -5,6 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parent
@@ -22,11 +23,15 @@ if (LOCAL_TESSDATA / "hin.traineddata").exists() and not os.getenv("TESSDATA_PRE
 from auth import AuthenticatedUser, get_current_user  # noqa: E402
 from eligibility_module.app.api.routes import (  # noqa: E402
     app_router as application_router,
+    portal_service,
     router as eligibility_router,
 )
 from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
     ExtractionResponseInput,
     LandRecordInput,
+)
+from eligibility_module.app.schemas.application_workflow import (  # noqa: E402
+    PortalWorkflowResponse,
 )
 from land_record_module.app.api.routes import (  # noqa: E402
     ALLOWED_EXTENSIONS as OCR_ALLOWED_EXTENSIONS,
@@ -171,6 +176,25 @@ async def extract_uploaded_land_record(
 def read_me(current_user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
     """Return the authenticated citizen profile verified from Supabase JWT."""
     return current_user
+
+
+class PortalEmailOtpConfirmRequest(BaseModel):
+    draft_id: str
+
+
+@app.post("/portal/otp/verify-email", response_model=PortalWorkflowResponse)
+def verify_portal_email_otp(
+    request: PortalEmailOtpConfirmRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> PortalWorkflowResponse:
+    """Verify portal confirmation using a real Supabase Email OTP session JWT."""
+    try:
+        return portal_service.mark_email_otp_verified(
+            draft_id=request.draft_id,
+            email=current_user.email,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/auth/otp/send", response_model=OtpActionResponse)

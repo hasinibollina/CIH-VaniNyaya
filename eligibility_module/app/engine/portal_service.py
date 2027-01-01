@@ -240,6 +240,44 @@ class PortalWorkflowService:
             submitted_payload_summary=draft["prepared_payload"],
         )
 
+    def mark_email_otp_verified(
+        self,
+        draft_id: str,
+        email: Optional[str] = None,
+    ) -> PortalWorkflowResponse:
+        """Mark portal OTP verified after real Supabase Email OTP JWT verification."""
+        draft = self.store.get_draft(draft_id)
+        if draft is None:
+            raise KeyError(f"Unknown draft_id: {draft_id}")
+
+        self.store.save_draft(
+            draft_id=draft_id,
+            scheme_id=draft["scheme_id"],
+            status="OTP_VERIFIED",
+            portal_url=draft["portal_url"],
+            prepared_payload=draft["prepared_payload"],
+            otp_verified=True,
+            is_simulated_portal=True,
+        )
+        verified_label = f" ({email})" if email else ""
+        return PortalWorkflowResponse(
+            draft_id=draft_id,
+            scheme_id=draft["scheme_id"],
+            status="OTP_VERIFIED",
+            otp_verified=True,
+            is_simulated_portal=True,
+            portal_url=draft["portal_url"],
+            message_en=(
+                f"Real Email OTP verified via Supabase{verified_label}. "
+                "Review your application details and confirm submission."
+            ),
+            message_hi=(
+                f"Supabase ईमेल OTP{verified_label} सत्यापित हो गया। "
+                "अब विवरण जाँचकर जमा करने की पुष्टि करें।"
+            ),
+            submitted_payload_summary=draft["prepared_payload"],
+        )
+
     def submit_application(self, req: PortalSubmitRequest) -> PortalWorkflowResponse:
         draft = self.store.get_draft(req.draft_id)
         if draft is None:

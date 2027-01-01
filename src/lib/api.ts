@@ -239,7 +239,7 @@ export async function requestGovernmentPortalOtp(
     body: JSON.stringify({
       draft_id: draftId,
       mobile_number: mobileNumber,
-      demo_mode: true,
+      demo_mode: false,
       simulate_portal_unavailable: simulatePortalUnavailable,
     }),
   })
@@ -254,6 +254,21 @@ export async function verifyGovernmentPortalOtp(
     body: JSON.stringify({
       draft_id: draftId,
       otp_code: otpCode,
+    }),
+  })
+}
+
+export async function verifyGovernmentPortalEmailOtp(
+  draftId: string,
+  accessToken: string,
+): Promise<ApiPortalWorkflowResponse> {
+  return apiJson<ApiPortalWorkflowResponse>('/portal/otp/verify-email', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      draft_id: draftId,
     }),
   })
 }
