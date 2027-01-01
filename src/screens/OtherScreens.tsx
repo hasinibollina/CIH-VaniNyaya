@@ -22,11 +22,13 @@ export function MyApplicationsScreen({
   applications,
   onContinue,
   onStartVoice,
+  onEndSession,
 }: {
   lang: Lang
   applications: ApplicationRecord[]
   onContinue: (app: ApplicationRecord) => void
   onStartVoice: () => void
+  onEndSession?: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
 
@@ -113,6 +115,20 @@ export function MyApplicationsScreen({
           </article>
         )
       })}
+
+      {onEndSession && (
+        <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4 space-y-3">
+          <p className="text-[15px] font-bold text-vn-text">
+            {t(
+              'काम पूरा हो गया? दूसरे किसान के लिए यह सत्र लॉग आउट करके साफ़ करें।',
+              'Done reviewing? Log out so the next farmer starts a fresh, private session.',
+            )}
+          </p>
+          <button type="button" onClick={onEndSession} className={BTN_PRIMARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

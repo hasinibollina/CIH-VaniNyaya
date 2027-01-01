@@ -89,6 +89,7 @@ export function EligibilityResultScreen({
   onStartForm,
   onOtherSchemes,
   onHelp,
+  onEndSession,
 }: {
   lang: Lang
   result: ApiSchemeResult
@@ -100,6 +101,7 @@ export function EligibilityResultScreen({
   onStartForm: () => void
   onOtherSchemes: () => void
   onHelp: () => void
+  onEndSession?: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [confirmStart, setConfirmStart] = useState(false)
@@ -263,6 +265,20 @@ export function EligibilityResultScreen({
         <button type="button" onClick={onHelp} className={BTN_SECONDARY}>
           {t('CSC मदद केंद्र देखें', 'Get CSC help')}
         </button>
+      )}
+
+      {onEndSession && (
+        <div className={`${CARD_CLASS} space-y-2`}>
+          <p className="text-[15px] text-vn-muted">
+            {t(
+              'गोपनीयता के लिए, पात्रता देखने के बाद लॉग आउट करें ताकि अगला किसान आपकी योजनाएँ न देख सके।',
+              'For privacy, log out after reviewing your schemes so the next farmer cannot see your details.',
+            )}
+          </p>
+          <button type="button" onClick={onEndSession} className={BTN_SECONDARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
+          </button>
+        </div>
       )}
 
       <FixedBottomAction>
@@ -772,15 +788,15 @@ export function FinishedScreen({
       </div>
 
       {onClearSession && (
-        <div className={`${CARD_CLASS} space-y-3`}>
-          <p className="text-[16px] text-vn-muted">
+        <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4 space-y-3">
+          <p className="text-[16px] font-bold text-vn-text">
             {t(
-              'सुरक्षा के लिए आपकी जानकारी किसी बाहरी सर्वर (Supabase) पर सहेजी नहीं जाती। अगले व्यक्ति के लिए सत्र साफ़ करें।',
-              'For your privacy, personal details and eligible schemes stay only in this session. Clear before handing over to the next farmer.',
+              'आपका आवेदन इस सत्र में सहेजा गया है। अगले किसान को यह डेटा न दिखे, इसके लिए अभी लॉग आउट करें।',
+              'Log out now so this farmer’s eligible schemes and applications are completely cleared before the next farmer starts.',
             )}
           </p>
-          <button type="button" onClick={onClearSession} className={BTN_SECONDARY}>
-            {t('सत्र समाप्त करें (अगले किसान के लिए साफ़ करें)', 'Finish & clear session for next farmer')}
+          <button type="button" onClick={onClearSession} className={BTN_PRIMARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
           </button>
         </div>
       )}

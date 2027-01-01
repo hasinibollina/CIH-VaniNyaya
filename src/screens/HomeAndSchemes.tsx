@@ -24,6 +24,8 @@ export function HomeScreen({
   lang,
   userName,
   unfinishedApp,
+  hasActiveSession = false,
+  onEndSession,
   onToggleLang,
   onStartVoice,
   onOpenCategory,
@@ -34,6 +36,8 @@ export function HomeScreen({
   lang: Lang
   userName: string
   unfinishedApp: ApplicationRecord | undefined
+  hasActiveSession?: boolean
+  onEndSession?: () => void
   onToggleLang: () => void
   onStartVoice: () => void
   onOpenCategory: (cat: 'farming' | 'business' | 'help') => void
@@ -61,6 +65,20 @@ export function HomeScreen({
           {lang === 'hi' ? 'English' : 'हिंदी'}
         </button>
       </div>
+
+      {hasActiveSession && onEndSession && (
+        <div className="rounded-[12px] border-2 border-vn-border bg-white p-4 space-y-2">
+          <p className="text-[15px] text-vn-muted">
+            {t(
+              'दूसरा किसान शुरू करने से पहले मौजूदा सत्र की जानकारी लॉग-आउट करके साफ़ करें।',
+              'Finished checking schemes? Log out to clear this farmer’s session before the next farmer begins.',
+            )}
+          </p>
+          <button type="button" onClick={onEndSession} className={BTN_SECONDARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
+          </button>
+        </div>
+      )}
 
       {unfinishedApp && (
         <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4">

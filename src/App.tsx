@@ -428,18 +428,25 @@ export default function App() {
   async function handleClearAllAndReset(targetScreen: ScreenId) {
     stopSpeaking()
     try {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
     } catch {
       // Ignore if offline
     }
     await clearDraft()
+    setTempFile(null)
     setTempPreviewUrl('')
+    setTempIssueHint(null)
     setClarityFailures(0)
+    setSchemeFilterIds([])
+    setCheckError(null)
+    setUploadError(null)
     const fresh = createInitialDraft()
     fresh.lang = draft.lang
     fresh.currentScreen = targetScreen
     setDraft(fresh)
+    setCoverUnlocked(targetScreen !== 'home')
     window.location.hash = targetScreen
+    window.scrollTo(0, 0)
   }
 
   if (!hydrated) {
@@ -607,6 +614,13 @@ export default function App() {
             lang={lang}
             userName={draft.farmer.fullName}
             unfinishedApp={unfinishedApp}
+            hasActiveSession={
+              draft.applications.length > 0 ||
+              Boolean(draft.farmer.fullName.trim()) ||
+              Boolean(draft.ocrRecord) ||
+              Boolean(draft.batchEligibility)
+            }
+            onEndSession={() => void handleClearAllAndReset('home')}
             onToggleLang={() =>
               setDraft((d) => ({ ...d, lang: d.lang === 'hi' ? 'en' : 'hi' }))
             }
@@ -982,6 +996,7 @@ export default function App() {
               navigate('schemes')
             }}
             onHelp={() => navigate('help')}
+            onEndSession={() => void handleClearAllAndReset('home')}
           />
         )}
 
@@ -1078,6 +1093,7 @@ export default function App() {
               navigate(app.resumeScreen, { selectedSchemeId: app.schemeId })
             }
             onStartVoice={() => navigate('listening', { spokenQuery: '' })}
+            onEndSession={() => void handleClearAllAndReset('home')}
           />
         )}
 
