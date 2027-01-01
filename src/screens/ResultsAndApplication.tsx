@@ -425,9 +425,18 @@ export function FormFillingScreen({
             maxLength={10}
             value={mobileFix}
             onChange={(e) => setMobileFix(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            placeholder="9876543210"
+            placeholder={t(
+              '10 अंक टाइप करें (जैसे 9876543210)',
+              'Type 10 digits here (e.g. 9876543210)',
+            )}
             className={INPUT_CLASS}
           />
+          <p className="text-[14px] font-bold text-vn-muted">
+            {t(
+              `दर्ज अंक: ${mobileFix.length} / 10`,
+              `Digits entered: ${mobileFix.length} / 10`,
+            )}
+          </p>
           <button
             type="button"
             disabled={mobileFix.length !== 10 || loading}
