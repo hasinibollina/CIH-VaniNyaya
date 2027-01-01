@@ -67,7 +67,7 @@ VaniNyaya provides an end-to-end welfare assistance pipeline through six major s
 | Speech-to-Text | Sarvam STT |
 | Text-to-Speech | Sarvam TTS |
 | Backend | Python FastAPI |
-| Document Understanding | Vision Language Model (VLM) |
+| Document Understanding | OpenCV and TesseractOCR |
 | Eligibility Engine | Python |
 | Scheme Rules | JSON-based rule definitions |
 | Database | SQLite |
