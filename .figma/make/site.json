@@ -1,5 +1,9 @@
 {
-  "description": "A clear, professional government dashboard that brings key public services and information together, helping citizens and officials access essential features with ease.",
+  "title": "VaniNyaya",
+  "description": "VaniNyaya - Citizen Welfare Assistant. Voice-first eligibility checking and scheme guidance in Hindi and English.",
+  "icons": {
+    "icon": "/crop-logo.svg"
+  },
   "robots": {
     "index": false
   },

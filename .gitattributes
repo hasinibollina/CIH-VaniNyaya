@@ -147,3 +147,4 @@
 
 # Store static public web assets directly (not LFS) so Vercel builds include the real image
 public/farmer.jpg    -filter -diff -merge binary
+public/favicon.png   -filter -diff -merge binary
