@@ -1,8 +1,7 @@
 
 import cv2
-import numpy as np
 import pytesseract
-
+from pytesseract import Output
 
 # Tesseract installation path on Windows
 pytesseract.pytesseract.tesseract_cmd = (
@@ -12,8 +11,13 @@ pytesseract.pytesseract.tesseract_cmd = (
 
 class HindiLandRecordOCR:
     """
-    Hindi and English OCR for Madhya Pradesh land records
-    using the Tesseract OCR engine.
+    Hindi and English OCR for Madhya Pradesh land records.
+
+    Returns:
+    - Extracted text
+    - Line-level confidence
+    - Word-level confidence
+    - Word bounding boxes and positions
     """
 
     def __init__(self):
@@ -24,142 +28,123 @@ class HindiLandRecordOCR:
             languages = pytesseract.get_languages(config="")
 
             if "hin" not in languages:
-                raise RuntimeError(
-                    "Hindi language data (hin) is not installed."
-                )
+                raise RuntimeError("Hindi language data is missing.")
 
             if "eng" not in languages:
-                raise RuntimeError(
-                    "English language data (eng) is not installed."
-                )
+                raise RuntimeError("English language data is missing.")
 
             self.version = str(version)
 
         except Exception as error:
             raise RuntimeError(
-                f"Could not initialise Tesseract OCR: {error}"
+                f"Could not initialise Tesseract: {error}"
             ) from error
 
         print(f"Tesseract version: {self.version}")
         print("Hindi and English OCR ready!")
 
-    def extract_text(self, image: np.ndarray) -> dict:
-        """
-        Extract Hindi and English text from an image.
-
-        Returns:
-            {
-                "text": extracted text,
-                "lines": list of text and confidence scores,
-                "average_confidence": average confidence from 0 to 1
-            }
-        """
-
+    def extract_text(self, image):
         if image is None or image.size == 0:
             raise ValueError("Invalid or empty image.")
 
-        # Convert OpenCV image to grayscale
         if len(image.shape) == 3:
             if image.shape[2] == 3:
-                gray = cv2.cvtColor(
-                    image,
-                    cv2.COLOR_BGR2GRAY
+                image = cv2.cvtColor(
+                    image, cv2.COLOR_BGR2GRAY
                 )
             elif image.shape[2] == 4:
-                gray = cv2.cvtColor(
-                    image,
-                    cv2.COLOR_BGRA2GRAY
+                image = cv2.cvtColor(
+                    image, cv2.COLOR_BGRA2GRAY
                 )
             else:
                 raise ValueError("Unsupported image format.")
 
-        elif len(image.shape) == 2:
-            gray = image.copy()
-
-        else:
+        elif len(image.shape) != 2:
             raise ValueError("Unsupported image dimensions.")
 
-        # Tesseract configuration
         config = "--oem 1 --psm 6"
 
         results = pytesseract.image_to_data(
-            gray,
+            image,
             lang="hin+eng",
             config=config,
-            output_type=pytesseract.Output.DICT
+            output_type=Output.DICT
         )
 
-        extracted_lines = []
-        confidence_scores = []
+        words = []
+        grouped_lines = {}
 
-        current_line = []
-        previous_line_number = None
+        for i, raw_text in enumerate(results["text"]):
 
-        for index, word in enumerate(results["text"]):
-
-            word = str(word).strip()
+            word = str(raw_text).strip()
 
             try:
-                confidence = float(results["conf"][index])
+                confidence = float(results["conf"][i])
             except (ValueError, TypeError):
                 confidence = -1
 
-            # Ignore empty words and invalid confidence values
             if not word or confidence < 0:
                 continue
 
-            line_number = (
-                results["block_num"][index],
-                results["par_num"][index],
-                results["line_num"][index]
+            line_id = (
+                results["page_num"][i],
+                results["block_num"][i],
+                results["par_num"][i],
+                results["line_num"][i]
             )
 
-            # Start a new line when the OCR line changes
-            if (
-                previous_line_number is not None
-                and line_number != previous_line_number
-            ):
-                if current_line:
-                    extracted_lines.append({
-                        "text": " ".join(current_line),
-                        "confidence": round(
-                            sum(confidence_scores[-len(current_line):])
-                            / len(current_line) / 100,
-                            4
-                        )
-                    })
+            word_data = {
+                "text": word,
+                "confidence": round(confidence / 100, 4),
+                "left": int(results["left"][i]),
+                "top": int(results["top"][i]),
+                "width": int(results["width"][i]),
+                "height": int(results["height"][i]),
+                "line_id": list(line_id)
+            }
 
-                current_line = []
+            words.append(word_data)
 
-            current_line.append(word)
-            confidence_scores.append(confidence)
-            previous_line_number = line_number
+            if line_id not in grouped_lines:
+                grouped_lines[line_id] = []
 
-        # Save the final line
-        if current_line:
-            extracted_lines.append({
-                "text": " ".join(current_line),
-                "confidence": round(
-                    sum(confidence_scores[-len(current_line):])
-                    / len(current_line) / 100,
-                    4
-                )
+            grouped_lines[line_id].append(word_data)
+
+        lines = []
+
+        for line_id, line_words in grouped_lines.items():
+
+            line_text = " ".join(
+                item["text"] for item in line_words
+            )
+
+            line_confidence = sum(
+                item["confidence"] for item in line_words
+            ) / len(line_words)
+
+            lines.append({
+                "text": line_text,
+                "confidence": round(line_confidence, 4),
+                "words": line_words
             })
 
         full_text = "\n".join(
-            line["text"] for line in extracted_lines
+            line["text"] for line in lines
         )
 
         average_confidence = (
-            sum(confidence_scores) / len(confidence_scores) / 100
-            if confidence_scores
-            else 0.0
+            sum(word["confidence"] for word in words)
+            / len(words)
+            if words else 0.0
         )
 
         return {
             "text": full_text,
-            "lines": extracted_lines,
+            "lines": lines,
+            "words": words,
             "average_confidence": round(
                 average_confidence, 4
-            )
+            ),
+            "image_width": int(image.shape[1]),
+            "image_height": int(image.shape[0])
         }
