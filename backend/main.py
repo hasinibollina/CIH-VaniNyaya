@@ -51,7 +51,7 @@ def _import_land_record_symbols():
         sys.path.insert(0, lr_str)
         inserted = True
     try:
-        from app.api.routes import (
+        from land_record_module.app.api.routes import (
             ALLOWED_EXTENSIONS as _ALLOWED_EXTENSIONS,
             _build_b1_response as _b1_resp,
             _build_khasra_response as _khasra_resp,
@@ -59,8 +59,8 @@ def _import_land_record_symbols():
             _run_ocr_on_pages as _run_ocr,
             classify_document as _classify_doc,
         )
-        from app.extraction.b1_extractor import RENDER_DPI as _B1_RENDER_DPI
-        from app.integration.eligibility_bridge import (
+        from land_record_module.app.extraction.b1_extractor import RENDER_DPI as _B1_RENDER_DPI
+        from land_record_module.app.integration.eligibility_bridge import (
             transform_ocr_to_land_records as _transform_records,
         )
 
