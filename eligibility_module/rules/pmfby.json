@@ -1,0 +1,159 @@
+{
+  "scheme_id": "PMFBY",
+  "ui_id": "pmfby",
+  "scheme_name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+  "scheme_name_hi": "प्रधानमंत्री फसल बीमा योजना (PMFBY)",
+  "category": "farming",
+  "jurisdiction": "Central",
+  "description_en": "Crop insurance protection against natural calamities, pests, and post-harvest losses for notified crops.",
+  "description_hi": "प्राकृतिक आपदा, कीट या मौसम से फसल नुकसान होने पर बीमा सुरक्षा।",
+  "benefit": "Crop insurance coverage against natural calamities, pests, and diseases",
+  "benefit_hi": "फसल खराब होने पर बीमा की भरपाई",
+  "applicant_criteria_en": "Owner, tenant, or sharecropper farmers sowing notified crops in notified tehsil/village areas.",
+  "applicant_criteria_hi": "अधिसूचित क्षेत्र में अधिसूचित फसल बोने वाले भूमिस्वामी, किरायेदार या बटाईदार किसान।",
+  "min_confidence": 0.85,
+  "requires_land_record": true,
+  "required_fields": [
+    "district",
+    "village",
+    "khasra_number",
+    "crop_details",
+    "farmer_category"
+  ],
+  "rules": [
+    {
+      "rule_id": "PMFBY-01",
+      "rule_type": "eligibility",
+      "clause_ref": "PMFBY Operational Guidelines (Notified Area Identification)",
+      "description_en": "District, village, and Khasra number must be present to verify notified crop area.",
+      "all_of": [
+        { "source": "land_record", "field": "district", "operator": "not_empty" },
+        { "source": "land_record", "field": "village", "operator": "not_empty" },
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" }
+      ],
+      "failure_reason_en": "District, village, and Khasra number are required for PMFBY area mapping.",
+      "failure_reason_hi": "फसल बीमा क्षेत्र की पहचान के लिए जिला, ग्राम और खसरा संख्या आवश्यक है।"
+    },
+    {
+      "rule_id": "PMFBY-02",
+      "rule_type": "eligibility",
+      "clause_ref": "PMFBY Operational Guidelines (Notified Crop Sown)",
+      "description_en": "Sown crop in Khasra must match a notified crop (or be confirmed by sowing certificate).",
+      "source": "land_record",
+      "field": "crop_details",
+      "operator": "contains_reference",
+      "expected": "pmfby_notified_crops",
+      "failure_reason_en": "Recorded crop does not match MP notified PMFBY crops (or crop entry is missing on Khasra).",
+      "failure_reason_hi": "खसरे में दर्ज फसल मध्य प्रदेश की अधिसूचित बीमा फसलों से मेल नहीं खाती (या दर्ज नहीं है)।"
+    },
+    {
+      "rule_id": "PMFBY-03",
+      "rule_type": "eligibility",
+      "clause_ref": "PMFBY Operational Guidelines (Eligible Farmer Category)",
+      "description_en": "Owner, tenant, and sharecropper farmers cultivating notified crops are eligible.",
+      "source": "voice_qa",
+      "field": "farmer_category",
+      "operator": "in",
+      "expected": ["owner", "tenant", "sharecropper"],
+      "question_en": "Are you cultivating this land as the landowner, tenant farmer, or sharecropper?",
+      "question_hi": "क्या आप इस भूमि पर स्वयं भूमिस्वामी, किरायेदार (ठेका) या बटाईदार किसान के रूप में खेती कर रहे हैं?",
+      "failure_reason_en": "Applicant must be a landowner, tenant, or sharecropper farmer.",
+      "failure_reason_hi": "आवेदक भूमिस्वामी, किरायेदार या बटाईदार किसान होना चाहिए।"
+    }
+  ],
+  "required_documents": [
+    "Aadhaar Card",
+    "Khasra / B-1 Land Record",
+    "Bank Passbook (Aadhaar linked)",
+    "Sowing Certificate / Self-declaration (if crop_details missing on Khasra)",
+    "Landowner Consent / Lease Agreement (if tenant or sharecropper)"
+  ],
+  "required_documents_hi": [
+    "आधार कार्ड",
+    "खसरा / B-1 भूमि अभिलेख",
+    "आधार से जुड़ा बैंक पासबुक",
+    "बुवाई प्रमाण पत्र (यदि खसरे में फसल दर्ज नहीं है)",
+    "भूमिस्वामी सहमति पत्र / बटाई करार (किरायेदार/बटाईदार होने पर)"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "farmer_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "land_record.landholder_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "district",
+      "label_en": "District",
+      "label_hi": "जिला",
+      "source": "land_record.district",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "village",
+      "label_en": "Village",
+      "label_hi": "गाँव",
+      "source": "land_record.village",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra number",
+      "label_hi": "खसरा नंबर",
+      "source": "land_record.khasra_number",
+      "required": true,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "sown_crop",
+      "label_en": "Sown crop",
+      "label_hi": "बोई गई फसल",
+      "source": "land_record.crop_details",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "insured_area_hectares",
+      "label_en": "Insured area (hectares)",
+      "label_hi": "बीमित भूमि क्षेत्र (हेक्टेयर)",
+      "source": "computed.normalized_area_hectares",
+      "required": true,
+      "format": "positive_number",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "PMFBY National Crop Insurance Portal",
+    "portal_url": "https://pmfby.gov.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Complete OTP login and premium payment on pmfby.gov.in or via your bank/CSC before seasonal cutoff.",
+    "notes_hi": "अंतिम तिथि से पहले pmfby.gov.in या बैंक/CSC के माध्यम से OTP व प्रीमियम पूरा करें।"
+  },
+  "verification_requirements": [
+    "Seasonal crop sowing entry / Girdawari verification",
+    "Notified crop & area notification check for the current Kharif/Rabi window"
+  ],
+  "csc_verification_notes": [
+    "Check seasonal enrollment cutoff date; mandatory via bank if farmer holds an active KCC crop loan."
+  ]
+}

@@ -1,0 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-vn-bg: #F7F9F6;
+  --color-vn-card: #FFFFFF;
+  --color-vn-text: #17211B;
+  --color-vn-muted: #46544B;
+  --color-vn-green: #14532D;
+  --color-vn-green-soft: #E8F2EC;
+  --color-vn-marigold: #F4B400;
+  --color-vn-red: #B3261E;
+  --color-vn-red-soft: #FDECEA;
+  --color-vn-amber: #FFF1C2;
+  --color-vn-amber-border: #C48A00;
+  --color-vn-border: #CBD5CE;
+}
+
+@layer base {
+  html {
+    font-family: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+    background-color: #F7F9F6;
+    color: #17211B;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.text-size-normal {
+    font-size: 100%;
+  }
+
+  html.text-size-large {
+    font-size: 112.5%;
+  }
+
+  html.text-size-xlarge {
+    font-size: 125%;
+  }
+
+  body {
+    background-color: #F7F9F6;
+    color: #17211B;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 3px solid #14532D;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

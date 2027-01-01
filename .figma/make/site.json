@@ -1,0 +1,10 @@
+{
+  "description": "A clear, professional government dashboard that brings key public services and information together, helping citizens and officials access essential features with ease.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

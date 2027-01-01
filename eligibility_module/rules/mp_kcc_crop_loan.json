@@ -1,0 +1,122 @@
+{
+  "scheme_id": "MP_KCC_CROP_LOAN",
+  "ui_id": "mp-kcc",
+  "scheme_name": "Kisan Credit Card (KCC) & MP 0% Interest Crop Loan",
+  "scheme_name_hi": "किसान क्रेडिट कार्ड (KCC) और 0% ब्याज फसल ऋण",
+  "category": "farming",
+  "jurisdiction": "Madhya Pradesh",
+  "description_en": "Short-term crop credit at 0% effective interest for timely repayers through MP cooperative and partner banks.",
+  "description_hi": "समय पर ऋण चुकाने वाले किसानों के लिए मध्य प्रदेश सहकारी बैंकों से 0% ब्याज पर फसल ऋण।",
+  "benefit": "Short-term crop credit at 0% effective interest on timely repayment via MP cooperative banks",
+  "benefit_hi": "समय पर चुकौती पर 0% ब्याज दर पर फसल ऋण",
+  "applicant_criteria_en": "Landowner, tenant, or sharecropper farmers without an existing overdue crop loan default.",
+  "applicant_criteria_hi": "भूमिस्वामी, किरायेदार या बटाईदार किसान जिनका कोई पुराना फसल ऋण ओवरड्यू नहीं है।",
+  "min_confidence": 0.85,
+  "requires_land_record": false,
+  "required_fields": [
+    "has_overdue_crop_loan"
+  ],
+  "rules": [
+    {
+      "rule_id": "KCC-01",
+      "rule_type": "eligibility",
+      "clause_ref": "KCC & MP Krishak Loan Guidelines (Landholder or Tenant Proof)",
+      "description_en": "Applicant must either have Khasra/Khata on land record or be a tenant/sharecropper.",
+      "any_of": [
+        { "source": "land_record", "field": "khasra_number", "operator": "not_empty" },
+        { "source": "land_record", "field": "khata_number", "operator": "not_empty" },
+        {
+          "source": "voice_qa",
+          "field": "farmer_category",
+          "operator": "in",
+          "expected": ["tenant", "sharecropper"],
+          "question_en": "Are you cultivating as a landowner, tenant farmer, or sharecropper?",
+          "question_hi": "क्या आप भूमिस्वामी, किरायेदार (ठेका) या बटाईदार किसान हैं?"
+        }
+      ],
+      "failure_reason_en": "Valid land record (Khasra/Khata) or tenant/sharecropper status is required.",
+      "failure_reason_hi": "मान्य भूमि अभिलेख (खसरा/खाता) या किरायेदार/बटाईदार स्थिति आवश्यक है।"
+    },
+    {
+      "rule_id": "KCC-02",
+      "rule_type": "exclusion",
+      "clause_ref": "MP 0% Interest Subvention Condition (Non-Defaulter)",
+      "description_en": "Farmer must not be an existing overdue loan defaulter to avail 0% interest crop loan.",
+      "source": "voice_qa",
+      "field": "has_overdue_crop_loan",
+      "operator": "eq",
+      "expected": false,
+      "question_en": "Do you currently have any overdue or unpaid crop loan past its due date?",
+      "question_hi": "क्या आपका कोई पुराना फसल ऋण निर्धारित तिथि के बाद भी बकाया (ओवरड्यू) है?",
+      "failure_reason_en": "Overdue crop loan accounts are ineligible for MP 0% interest subvention until cleared.",
+      "failure_reason_hi": "बकाया (ओवरड्यू) ऋण होने पर 0% ब्याज योजना का लाभ नहीं मिलता है।"
+    }
+  ],
+  "required_documents": [
+    "Filled KCC Application Form",
+    "Aadhaar Card / Voter ID / PAN",
+    "Khasra / B-1 Land Record (or lease/consent document for tenants)",
+    "Passport-size Photographs",
+    "Cooperative Society / Bank Account Details"
+  ],
+  "required_documents_hi": [
+    "भरा हुआ KCC आवेदन पत्र",
+    "आधार कार्ड / पहचान पत्र / पैन",
+    "खसरा / B-1 भूमि अभिलेख (या किरायेदार सहमति पत्र)",
+    "पासपोर्ट साइज फोटो",
+    "सहकारी समिति / बैंक खाता विवरण"
+  ],
+  "application_field_mapping": [
+    {
+      "field_key": "applicant_name",
+      "label_en": "Farmer name",
+      "label_hi": "किसान का नाम",
+      "source": "applicant.full_name",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": false
+    },
+    {
+      "field_key": "village",
+      "label_en": "Village",
+      "label_hi": "गाँव",
+      "source": "applicant.village_or_address",
+      "required": true,
+      "format": "text",
+      "requires_official_verification": false
+    },
+    {
+      "field_key": "khasra_number",
+      "label_en": "Khasra number (if owner)",
+      "label_hi": "खसरा नंबर",
+      "source": "land_record.khasra_number",
+      "required": false,
+      "format": "khasra_code",
+      "requires_official_verification": true
+    },
+    {
+      "field_key": "mobile_number",
+      "label_en": "Mobile number",
+      "label_hi": "मोबाइल नंबर",
+      "source": "applicant.mobile",
+      "required": true,
+      "format": "mobile_10",
+      "requires_official_verification": false
+    }
+  ],
+  "application_portal": {
+    "portal_name": "JanSamarth KCC / MP Cooperative Bank",
+    "portal_url": "https://www.jansamarth.in/",
+    "submission_mode": "assisted_portal_handoff",
+    "otp_required": true,
+    "official_api_available": false,
+    "notes_en": "Apply via JanSamarth KCC portal or submit at your nearest PACS / cooperative bank branch.",
+    "notes_hi": "जनसमर्थ पोर्टल या नज़दीकी सहकारी समिति / बैंक शाखा में OTP सहित आवेदन पूरा करें।"
+  },
+  "verification_requirements": [
+    "Bank/PACS loan credit-check and land/lease document verification"
+  ],
+  "csc_verification_notes": [
+    "For 0% interest benefit in MP, loan must be availed through eligible cooperative/commercial channels and repaid on time."
+  ]
+}
