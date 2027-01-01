@@ -1,73 +1,53 @@
 import type { DraftState } from '../types'
 
-const DB_NAME = 'vaninyaya_draft_db'
-const DB_VERSION = 1
-const STORE_NAME = 'drafts'
-const DRAFT_KEY = 'active_draft'
+const LEGACY_IDB_NAME = 'vaninyaya_draft_db'
+const SESSION_DRAFT_KEY = 'vaninyaya_active_session'
 
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB not available'))
-      return
+function purgeLegacyIndexedDb(): void {
+  try {
+    if (typeof indexedDB !== 'undefined') {
+      indexedDB.deleteDatabase(LEGACY_IDB_NAME)
     }
-    const req = indexedDB.open(DB_NAME, DB_VERSION)
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME)
-      }
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
+  } catch {
+    // Ignore storage cleanup errors in restricted browser contexts
+  }
 }
 
 export async function loadDraft(): Promise<DraftState | null> {
+  purgeLegacyIndexedDb()
   try {
-    const db = await openDb()
-    return await new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly')
-      const store = tx.objectStore(STORE_NAME)
-      const req = store.get(DRAFT_KEY)
-      req.onsuccess = () => resolve((req.result as DraftState | undefined) ?? null)
-      req.onerror = () => resolve(null)
-    })
+    if (typeof window === 'undefined' || !window.sessionStorage) {
+      return null
+    }
+    const raw = window.sessionStorage.getItem(SESSION_DRAFT_KEY)
+    if (!raw) return null
+    return JSON.parse(raw) as DraftState
   } catch {
     return null
   }
 }
 
 export async function saveDraft(draft: DraftState): Promise<void> {
-  // Never store OTPs, CAPTCHA, voice audio, or document photos permanently
+  // Keep data isolated strictly to the active browser tab session (never persisted across sessions)
   const sanitized: DraftState = {
     ...draft,
     updatedAt: Date.now(),
   }
   try {
-    const db = await openDb()
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite')
-      const store = tx.objectStore(STORE_NAME)
-      store.put(sanitized, DRAFT_KEY)
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-    })
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.setItem(SESSION_DRAFT_KEY, JSON.stringify(sanitized))
+    }
   } catch {
     // Ignore storage quota or private mode failures
   }
 }
 
 export async function clearDraft(): Promise<void> {
+  purgeLegacyIndexedDb()
   try {
-    const db = await openDb()
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite')
-      const store = tx.objectStore(STORE_NAME)
-      store.delete(DRAFT_KEY)
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-    })
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(SESSION_DRAFT_KEY)
+    }
   } catch {
     // Ignore
   }

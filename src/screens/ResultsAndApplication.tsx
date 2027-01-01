@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   prepareSchemeApplication,
-  requestGovernmentPortalOtp,
   submitGovernmentApplication,
-  verifyGovernmentPortalOtp,
+  verifyGovernmentPortalEmailOtp,
 } from '../lib/api'
+import { supabase } from '../lib/supabase'
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -89,6 +89,7 @@ export function EligibilityResultScreen({
   onStartForm,
   onOtherSchemes,
   onHelp,
+  onEndSession,
 }: {
   lang: Lang
   result: ApiSchemeResult
@@ -100,6 +101,7 @@ export function EligibilityResultScreen({
   onStartForm: () => void
   onOtherSchemes: () => void
   onHelp: () => void
+  onEndSession?: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [confirmStart, setConfirmStart] = useState(false)
@@ -265,6 +267,20 @@ export function EligibilityResultScreen({
         </button>
       )}
 
+      {onEndSession && (
+        <div className={`${CARD_CLASS} space-y-2`}>
+          <p className="text-[15px] text-vn-muted">
+            {t(
+              'गोपनीयता के लिए, पात्रता देखने के बाद लॉग आउट करें ताकि अगला किसान आपकी योजनाएँ न देख सके।',
+              'For privacy, log out after reviewing your schemes so the next farmer cannot see your details.',
+            )}
+          </p>
+          <button type="button" onClick={onEndSession} className={BTN_SECONDARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
+          </button>
+        </div>
+      )}
+
       <FixedBottomAction>
         <button type="button" onClick={handlePrimaryAction} className={BTN_PRIMARY}>
           {badge.btnLabel}
@@ -295,7 +311,6 @@ export function FormFillingScreen({
   schemeId,
   draft,
   onPrepared,
-  onUpdatePhone,
   onProceedToPortal,
   onBackToDetails,
 }: {
@@ -303,14 +318,12 @@ export function FormFillingScreen({
   schemeId: string
   draft: DraftState
   onPrepared: (prepared: ApiApplicationPrepareResponse) => void
-  onUpdatePhone: (phone: string) => void
   onProceedToPortal: () => void
   onBackToDetails: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [mobileFix, setMobileFix] = useState(draft.phone)
   const [prepared, setPrepared] = useState<ApiApplicationPrepareResponse | null>(
     draft.preparedApplication?.scheme_id === schemeId ? draft.preparedApplication : null,
   )
@@ -394,38 +407,6 @@ export function FormFillingScreen({
         ))}
       </div>
 
-      {prepared.fields.some((f) => f.field_key === 'mobile_number' && !f.valid) && (
-        <div className={`${CARD_CLASS} space-y-3 border-vn-amber-border bg-vn-amber`}>
-          <label htmlFor="prep-mobile-fix" className="block text-[18px] font-bold text-vn-text">
-            {t(
-              'आवेदन के लिए 10 अंकों का मोबाइल नंबर दर्ज करें:',
-              'Enter your 10-digit mobile number for this application:',
-            )}
-          </label>
-          <input
-            id="prep-mobile-fix"
-            type="text"
-            inputMode="numeric"
-            maxLength={10}
-            value={mobileFix}
-            onChange={(e) => setMobileFix(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            placeholder="9876543210"
-            className={INPUT_CLASS}
-          />
-          <button
-            type="button"
-            disabled={mobileFix.length !== 10 || loading}
-            onClick={() => {
-              onUpdatePhone(mobileFix)
-              void runPrepare({ ...draft, phone: mobileFix })
-            }}
-            className={BTN_PRIMARY}
-          >
-            {t('नंबर सहेजें और फिर जाँचें', 'Save mobile & re-validate')}
-          </button>
-        </div>
-      )}
-
       <FixedBottomAction>
         <div className="space-y-3">
           {prepared.ready_to_proceed ? (
@@ -459,7 +440,10 @@ export function PortalGateScreen({
   onHelp: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [mobile, setMobile] = useState(defaultMobile)
+  const [email, setEmail] = useState(
+    defaultMobile.includes('@') ? defaultMobile : '',
+  )
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null)
   const [otpCode, setOtpCode] = useState('')
   const [manualRef, setManualRef] = useState('')
   const [applicantConfirmed, setApplicantConfirmed] = useState(false)
@@ -468,26 +452,67 @@ export function PortalGateScreen({
   const [busy, setBusy] = useState(false)
 
   const portalUrl = prepared.portal_info.portal_url || 'https://pmkisan.gov.in/'
+  const cleanEmail = email.trim().toLowerCase()
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
 
   async function handleRequestOtp() {
+    if (!emailValid) {
+      setErrorMsg(t('सही ईमेल पता दर्ज करें।', 'Please enter a valid email address.'))
+      return
+    }
     setErrorMsg('')
     setBusy(true)
     try {
-      const res = await requestGovernmentPortalOtp(prepared.draft_id, mobile)
-      setWorkflow(res)
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true },
+      })
+      if (error) {
+        setErrorMsg(error.message)
+      } else {
+        setOtpSentTo(cleanEmail)
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'OTP request failed')
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to send email OTP.')
     } finally {
       setBusy(false)
     }
   }
 
   async function handleVerifyOtp() {
+    const targetEmail = otpSentTo || cleanEmail
+    const token = otpCode.trim()
+    if (!targetEmail || token.length < 6) {
+      setErrorMsg(
+        t('ईमेल में आया 6 अंकों का OTP दर्ज करें।', 'Enter the 6-digit OTP sent to your email.'),
+      )
+      return
+    }
     setErrorMsg('')
     setBusy(true)
     try {
-      const res = await verifyGovernmentPortalOtp(prepared.draft_id, otpCode)
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: targetEmail,
+        token,
+        type: 'email',
+      })
+      if (error || !data.session?.access_token) {
+        setErrorMsg(
+          error?.message ||
+            t(
+              'गलत या समाप्त OTP। कृपया ईमेल से ताज़ा कोड डालें।',
+              'Invalid or expired OTP. Please check your email and try again.',
+            ),
+        )
+        return
+      }
+      const res = await verifyGovernmentPortalEmailOtp(
+        prepared.draft_id,
+        data.session.access_token,
+      )
       setWorkflow(res)
+      // Keep shared kiosk/browser login-free by clearing local auth session after verification
+      await supabase.auth.signOut({ scope: 'local' })
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'OTP verification failed')
     } finally {
@@ -548,52 +573,60 @@ export function PortalGateScreen({
 
       <div className={`${CARD_CLASS} space-y-3`}>
         <h3 className="text-[20px] font-bold text-vn-text">
-          {t('1. पोर्टल मोबाइल OTP सत्यापन', '1. Portal mobile OTP verification')}
+          {t('1. ईमेल OTP सत्यापन', '1. Email OTP verification')}
         </h3>
+        <p className="text-[15px] text-vn-muted">
+          {t(
+            'अपना ईमेल दर्ज करें — आपके इनबॉक्स में 6 अंकों का OTP भेजा जाएगा।',
+            'Enter your email address to receive a 6-digit OTP.',
+          )}
+        </p>
         <input
-          type="text"
-          inputMode="numeric"
-          maxLength={10}
-          value={mobile}
-          onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-          placeholder={t('10 अंकों का पोर्टल मोबाइल नंबर', '10-digit mobile number')}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@gmail.com"
           className={INPUT_CLASS}
         />
         <button
           type="button"
-          disabled={busy || mobile.length !== 10}
+          disabled={busy || !emailValid}
           onClick={() => void handleRequestOtp()}
           className={BTN_SECONDARY}
         >
-          {t('पोर्टल OTP मंगाएं (सैंडबॉक्स)', 'Request portal OTP (sandbox)')}
+          {busy
+            ? t('OTP भेज रहे हैं…', 'Sending OTP…')
+            : otpSentTo
+              ? t('नया ईमेल OTP फिर भेजें', 'Resend Email OTP')
+              : t('ईमेल पर OTP भेजें', 'Send OTP to Email')}
         </button>
 
-        {workflow?.status === 'PORTAL_OTP_PENDING' && (
+        {otpSentTo && !workflow?.otp_verified && (
           <div className="space-y-2 pt-2">
-            {workflow.sandbox_otp_hint && (
-              <p className="rounded-[8px] bg-vn-amber p-3 text-[16px] font-bold text-vn-text">
-                {t(
-                  `सैंडबॉक्स परीक्षण OTP: 123456`,
-                  workflow.sandbox_otp_hint,
-                )}
-              </p>
-            )}
+            <p className="rounded-[8px] border border-vn-green bg-vn-green-soft p-3 text-[15px] font-bold text-vn-green">
+              {t(
+                `OTP ${otpSentTo} पर भेज दिया गया है। अपना इनबॉक्स (या Spam फ़ोल्डर) जांचें और कोड डालें।`,
+                `OTP sent to ${otpSentTo}. Check your inbox (or Spam folder) and enter the code below.`,
+              )}
+            </p>
             <input
               type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={8}
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder={t('6 अंकों का पोर्टल OTP डालें', 'Enter 6-digit portal OTP')}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              placeholder={t('ईमेल में आया 6 अंकों का OTP डालें', 'Enter the 6-digit OTP from your email')}
               className={INPUT_CLASS}
             />
             <button
               type="button"
-              disabled={busy || otpCode.length !== 6}
+              disabled={busy || otpCode.trim().length < 6}
               onClick={() => void handleVerifyOtp()}
               className={BTN_PRIMARY}
             >
-              {t('पोर्टल OTP सत्यापित करें', 'Verify portal OTP')}
+              {busy ? t('जाँच रहे हैं…', 'Verifying…') : t('ईमेल OTP सत्यापित करें', 'Verify Email OTP')}
             </button>
           </div>
         )}
@@ -720,15 +753,15 @@ export function FinishedScreen({
       </div>
 
       {onClearSession && (
-        <div className={`${CARD_CLASS} space-y-3`}>
-          <p className="text-[16px] text-vn-muted">
+        <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4 space-y-3">
+          <p className="text-[16px] font-bold text-vn-text">
             {t(
-              'सुरक्षा के लिए आपकी जानकारी किसी बाहरी सर्वर (Supabase) पर सहेजी नहीं जाती। अगले व्यक्ति के लिए सत्र साफ़ करें।',
-              'For your privacy, personal details and eligible schemes stay only in this session. Clear before handing over to the next farmer.',
+              'आपका आवेदन इस सत्र में सहेजा गया है। अगले किसान को यह डेटा न दिखे, इसके लिए अभी लॉग आउट करें।',
+              'Log out now so this farmer’s eligible schemes and applications are completely cleared before the next farmer starts.',
             )}
           </p>
-          <button type="button" onClick={onClearSession} className={BTN_SECONDARY}>
-            {t('सत्र समाप्त करें (अगले किसान के लिए साफ़ करें)', 'Finish & clear session for next farmer')}
+          <button type="button" onClick={onClearSession} className={BTN_PRIMARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
           </button>
         </div>
       )}

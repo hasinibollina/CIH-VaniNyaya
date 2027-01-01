@@ -158,12 +158,12 @@ class PortalWorkflowService:
             expires_in_seconds=self.otp_ttl_seconds,
             sandbox_otp_hint=("Demo OTP: 123456" if (req.demo_mode and not sent_real_sms) else None),
             message_en=(
-                "Real confirmation OTP sent to your mobile via TextBee SMS. Enter the 6-digit OTP to continue."
+                "Confirmation OTP sent to your mobile via TextBee SMS. Enter the 6-digit OTP to continue."
                 if sent_real_sms
                 else "Official portal OTP session initiated (sandbox/assisted mode). Enter the OTP on the official portal or verify your portal session OTP."
             ),
             message_hi=(
-                "आपके मोबाइल पर TextBee द्वारा असली OTP भेजा गया है। कृपया 6 अंकों का OTP दर्ज करें।"
+                "आपके मोबाइल पर TextBee द्वारा OTP भेजा गया है। कृपया 6 अंकों का OTP दर्ज करें।"
                 if sent_real_sms
                 else "सरकारी पोर्टल OTP प्रक्रिया शुरू हो गई है। कृपया OTP दर्ज करके पुष्टि करें।"
             ),
@@ -237,6 +237,44 @@ class PortalWorkflowService:
             portal_url=draft["portal_url"],
             message_en="Portal OTP verified. Review your application details and confirm submission.",
             message_hi="पोर्टल OTP सत्यापित हो गया। अब विवरण जाँचकर जमा करने की पुष्टि करें।",
+            submitted_payload_summary=draft["prepared_payload"],
+        )
+
+    def mark_email_otp_verified(
+        self,
+        draft_id: str,
+        email: Optional[str] = None,
+    ) -> PortalWorkflowResponse:
+        """Mark portal OTP verified after real Supabase Email OTP JWT verification."""
+        draft = self.store.get_draft(draft_id)
+        if draft is None:
+            raise KeyError(f"Unknown draft_id: {draft_id}")
+
+        self.store.save_draft(
+            draft_id=draft_id,
+            scheme_id=draft["scheme_id"],
+            status="OTP_VERIFIED",
+            portal_url=draft["portal_url"],
+            prepared_payload=draft["prepared_payload"],
+            otp_verified=True,
+            is_simulated_portal=True,
+        )
+        verified_label = f" ({email})" if email else ""
+        return PortalWorkflowResponse(
+            draft_id=draft_id,
+            scheme_id=draft["scheme_id"],
+            status="OTP_VERIFIED",
+            otp_verified=True,
+            is_simulated_portal=True,
+            portal_url=draft["portal_url"],
+            message_en=(
+                f"Email OTP verified{verified_label}. "
+                "Review your application details and confirm submission."
+            ),
+            message_hi=(
+                f"ईमेल OTP{verified_label} सत्यापित हो गया। "
+                "अब विवरण जाँचकर जमा करने की पुष्टि करें।"
+            ),
             submitted_payload_summary=draft["prepared_payload"],
         )
 

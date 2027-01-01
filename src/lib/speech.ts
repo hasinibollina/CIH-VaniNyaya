@@ -69,27 +69,69 @@ export function createSpeechRecognizer(
     return null
   }
   try {
-    const rec = new Ctor()
+    const rawRec = new Ctor()
     const useInterim = options?.interimResults ?? true
-    rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
-    rec.interimResults = useInterim
-    rec.continuous = false
+    rawRec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
+    rawRec.interimResults = useInterim
+    rawRec.continuous = useInterim
+    let cancelled = false
     let ended = false
 
-    rec.onresult = (event) => {
-      const lastIdx = event.results.length - 1
-      if (lastIdx >= 0) {
-        const resultItem = event.results[lastIdx]
+    const rec: SpeechRecognizer = {
+      get lang() {
+        return rawRec.lang
+      },
+      set lang(v: string) {
+        rawRec.lang = v
+      },
+      get interimResults() {
+        return rawRec.interimResults
+      },
+      set interimResults(v: boolean) {
+        rawRec.interimResults = v
+      },
+      get continuous() {
+        return rawRec.continuous
+      },
+      set continuous(v: boolean) {
+        rawRec.continuous = v
+      },
+      onresult: null,
+      onerror: null,
+      onend: null,
+      start() {
+        cancelled = false
+        ended = false
+        rawRec.start()
+      },
+      abort() {
+        cancelled = true
+        try {
+          rawRec.abort()
+        } catch {
+          // Ignore if already stopped
+        }
+      },
+    }
+
+    rawRec.onresult = (event) => {
+      if (cancelled) return
+      const chunks: string[] = []
+      for (let i = 0; i < event.results.length; i++) {
+        const resultItem = event.results[i]
         if (!useInterim && resultItem?.isFinal === false) {
-          return
+          continue
         }
-        const text = resultItem?.[0]?.transcript?.trim() ?? ''
-        if (text) {
-          onTranscript(text)
-        }
+        const piece = resultItem?.[0]?.transcript?.trim()
+        if (piece) chunks.push(piece)
+      }
+      const text = chunks.join(' ').trim()
+      if (text) {
+        onTranscript(text)
       }
     }
-    rec.onerror = (event) => {
+    rawRec.onerror = (event) => {
+      if (cancelled) return
       const err = event?.error ?? ''
       if (err === 'aborted') {
         return
@@ -100,11 +142,10 @@ export function createSpeechRecognizer(
         onError('speech_not_understood')
       }
     }
-    rec.onend = () => {
-      if (!ended) {
-        ended = true
-        onEnd()
-      }
+    rawRec.onend = () => {
+      if (cancelled || ended) return
+      ended = true
+      onEnd()
     }
     return rec
   } catch {

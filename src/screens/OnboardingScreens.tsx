@@ -196,7 +196,7 @@ export function MobileScreen({
   onSendOtp: (target: string, provider: OtpProviderMode) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const [channel, setChannel] = useState<'email' | 'phone'>('phone')
+  const [channel, setChannel] = useState<'email' | 'phone'>('email')
   const [phone, setPhone] = useState(initialPhone)
   const [email, setEmail] = useState(initialEmail ?? '')
   const [errorMsg, setErrorMsg] = useState('')
@@ -283,7 +283,7 @@ export function MobileScreen({
                 : 'border-vn-border bg-vn-bg text-vn-text'
             }`}
           >
-            {t('ईमेल OTP (असली)', 'Real Email OTP')}
+            {t('ईमेल OTP', 'Email OTP')}
           </button>
           <button
             type="button"
@@ -310,8 +310,8 @@ export function MobileScreen({
         <p className="mt-2 text-[18px] text-vn-muted">
           {channel === 'email'
             ? t(
-                'जाँच के लिए आपके ईमेल पर असली OTP कोड भेजा जाएगा।',
-                'We will send a real 6-digit OTP code to your email inbox.',
+                'जाँच के लिए आपके ईमेल पर 6 अंकों का OTP कोड भेजा जाएगा।',
+                'We will send a 6-digit OTP code to your email inbox.',
               )
             : t(
                 'जाँच के लिए आपके नंबर पर 6 अंकों का कोड आएगा।',
@@ -384,22 +384,13 @@ export function MobileScreen({
       )}
 
       <FixedBottomAction>
-        <div className="space-y-2">
-          <button
-            type="submit"
-            disabled={!isValid || busy}
-            className={BTN_PRIMARY}
-          >
-            {busy ? t('भेज रहे हैं…', 'Sending…') : t('OTP भेजें', 'Send OTP')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onSendOtp(digits || '9876543210', 'demo')}
-            className={BTN_SECONDARY}
-          >
-            {t('त्वरित डेमो OTP (123456) से आगे बढ़ें', 'Quick Demo OTP (123456)')}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={!isValid || busy}
+          className={BTN_PRIMARY}
+        >
+          {busy ? t('भेज रहे हैं…', 'Sending…') : t('OTP भेजें', 'Send OTP')}
+        </button>
       </FixedBottomAction>
     </form>
   )

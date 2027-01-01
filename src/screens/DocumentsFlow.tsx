@@ -325,7 +325,10 @@ export function AddDocumentScreen({
               setRawJson(e.target.value)
               setJsonError('')
             }}
-            placeholder='{"success":true,"filename":"khasra.pdf","document_type":"Khasra","records":[...]}'
+            placeholder={t(
+              'यहाँ पूरा OCR JSON पेस्ट करें (या ऊपर नमूना बटन दबाएँ)',
+              'Paste full OCR JSON here (or click Try with sample JSON above)',
+            )}
             className={`${INPUT_CLASS} text-[14px] font-mono`}
           />
           {jsonError && (

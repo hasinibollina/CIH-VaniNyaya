@@ -19,8 +19,6 @@ export function RegistrationScreen({
   lang,
   step,
   farmer,
-  mobile = '',
-  onChangeMobile,
   onChangeFarmer,
   onStepChange,
   onComplete,
@@ -29,8 +27,6 @@ export function RegistrationScreen({
   lang: Lang
   step: 1 | 2 | 3 | 4
   farmer: FarmerProfile
-  mobile?: string
-  onChangeMobile?: (mobile: string) => void
   onChangeFarmer: (next: FarmerProfile) => void
   onStepChange: (nextStep: 1 | 2 | 3 | 4) => void
   onComplete: () => void
@@ -164,26 +160,6 @@ export function RegistrationScreen({
               className={INPUT_CLASS}
             />
           </div>
-
-          {onChangeMobile && (
-            <div className="space-y-2">
-              <label htmlFor="reg-mobile" className="text-[18px] font-bold text-vn-text">
-                {t('मोबाइल नंबर (OTP व ट्रैकिंग के लिए)', 'Mobile number (for OTP & tracking)')}
-              </label>
-              <input
-                id="reg-mobile"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={mobile}
-                onChange={(e) =>
-                  onChangeMobile(e.target.value.replace(/\D/g, '').slice(0, 10))
-                }
-                placeholder="9876543210"
-                className={INPUT_CLASS}
-              />
-            </div>
-          )}
 
           <div className="rounded-[12px] bg-vn-bg p-4 border border-vn-border">
             <p className="text-[16px] text-vn-muted">{t('चुनी हुई भाषा', 'Preferred language')}</p>

@@ -5,6 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parent
@@ -15,14 +16,22 @@ for path_str in (str(REPO_ROOT), str(BACKEND_DIR)):
 
 load_dotenv(BACKEND_DIR / ".env")
 
+LOCAL_TESSDATA = REPO_ROOT / "data" / "tessdata"
+if (LOCAL_TESSDATA / "hin.traineddata").exists() and not os.getenv("TESSDATA_PREFIX"):
+    os.environ["TESSDATA_PREFIX"] = str(LOCAL_TESSDATA)
+
 from auth import AuthenticatedUser, get_current_user  # noqa: E402
 from eligibility_module.app.api.routes import (  # noqa: E402
     app_router as application_router,
+    portal_service,
     router as eligibility_router,
 )
 from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
     ExtractionResponseInput,
     LandRecordInput,
+)
+from eligibility_module.app.schemas.application_workflow import (  # noqa: E402
+    PortalWorkflowResponse,
 )
 
 
@@ -84,10 +93,6 @@ def _import_land_record_symbols():
     B1_RENDER_DPI,
     transform_ocr_to_land_records,
 ) = _import_land_record_symbols()
-from ocr_service import (  # noqa: E402
-    _parse_fields_from_text as _parse_text_fields,
-    extract_land_record_from_bytes as _extract_text_fallback,
-)
 from otp_service import (  # noqa: E402
     OtpActionResponse,
     PlatformOtpService,
@@ -176,31 +181,6 @@ async def extract_uploaded_land_record(
         document_type = classify_document(first_page_text)
 
         if document_type == "Unknown":
-            # Secondary fallback for key-value/English Khasra or B-1 text layouts
-            # (e.g. non-Bhulekh digital summaries) using the existing ocr_service parser.
-            all_text = "\n".join(
-                p.get("text", "") for p in ocr_data.get("pages", []) if p.get("text")
-            ).strip()
-            all_words = [
-                {"word": w.get("text", ""), "conf": w.get("confidence", 0.0)}
-                for p in ocr_data.get("pages", [])
-                for w in p.get("words", [])
-            ]
-            avg_conf = (
-                sum(w["conf"] for w in all_words) / len(all_words)
-                if all_words
-                else 0.0
-            )
-            if all_text:
-                text_record = _parse_text_fields(all_text, filename, all_words, avg_conf)
-                if text_record.document_type in ("Khasra", "B-1"):
-                    # Re-parse with ocr_service's English-primary OCR for accurate digits
-                    return _extract_text_fallback(
-                        file_bytes=content,
-                        filename=filename,
-                        content_type=file.content_type,
-                    )
-
             return ExtractionResponseInput(
                 success=False,
                 filename=filename,
@@ -246,6 +226,25 @@ async def extract_uploaded_land_record(
 def read_me(current_user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
     """Return the authenticated citizen profile verified from Supabase JWT."""
     return current_user
+
+
+class PortalEmailOtpConfirmRequest(BaseModel):
+    draft_id: str
+
+
+@app.post("/portal/otp/verify-email", response_model=PortalWorkflowResponse)
+def verify_portal_email_otp(
+    request: PortalEmailOtpConfirmRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> PortalWorkflowResponse:
+    """Verify portal confirmation using a real Supabase Email OTP session JWT."""
+    try:
+        return portal_service.mark_email_otp_verified(
+            draft_id=request.draft_id,
+            email=current_user.email,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/auth/otp/send", response_model=OtpActionResponse)

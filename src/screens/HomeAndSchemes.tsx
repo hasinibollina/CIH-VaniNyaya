@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { SCHEMES } from '../data/mockData'
 import { createSpeechRecognizer } from '../lib/speech'
 import type { SpeechRecognizer } from '../lib/speech'
@@ -24,6 +25,9 @@ export function HomeScreen({
   lang,
   userName,
   unfinishedApp,
+  hasActiveSession = false,
+  onSaveName,
+  onEndSession,
   onToggleLang,
   onStartVoice,
   onOpenCategory,
@@ -34,6 +38,9 @@ export function HomeScreen({
   lang: Lang
   userName: string
   unfinishedApp: ApplicationRecord | undefined
+  hasActiveSession?: boolean
+  onSaveName?: (name: string) => void
+  onEndSession?: () => void
   onToggleLang: () => void
   onStartVoice: () => void
   onOpenCategory: (cat: 'farming' | 'business' | 'help') => void
@@ -42,16 +49,52 @@ export function HomeScreen({
   onResumeApp: (app: ApplicationRecord) => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
-  const displayName = userName.trim() || t('किसान भाई/बहन', 'Friend')
+  const cleanName = userName.trim()
+  const [nameInput, setNameInput] = useState(cleanName)
+  const [editingName, setEditingName] = useState(false)
+
+  useEffect(() => {
+    setNameInput(userName.trim())
+    if (!userName.trim()) setEditingName(false)
+  }, [userName])
+
+  const needsNamePrompt = !cleanName || editingName
+
+  function submitName(e: FormEvent) {
+    e.preventDefault()
+    const trimmed = nameInput.trim()
+    if (!trimmed) return
+    onSaveName?.(trimmed)
+    setEditingName(false)
+  }
 
   return (
     <div className="space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[16px] text-vn-muted">{t('नमस्ते,', 'Hello,')}</p>
-          <h2 className="text-[28px] font-bold leading-tight text-vn-text">
-            {displayName}
-          </h2>
+          {cleanName ? (
+            <>
+              <p className="text-[16px] text-vn-muted">{t('नमस्ते,', 'Hi,')}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[28px] font-bold leading-tight text-vn-text">
+                  {cleanName}
+                </h2>
+                {onSaveName && !editingName && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(true)}
+                    className="rounded-[8px] border border-vn-border bg-white px-2.5 py-1 text-[13px] font-bold text-vn-muted"
+                  >
+                    {t('नाम बदलें', 'Edit')}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <h2 className="text-[26px] font-bold leading-tight text-vn-text">
+              {t('वाणी-न्याय में आपका स्वागत है', 'Welcome to VaniNyaya')}
+            </h2>
+          )}
         </div>
         <button
           type="button"
@@ -61,6 +104,54 @@ export function HomeScreen({
           {lang === 'hi' ? 'English' : 'हिंदी'}
         </button>
       </div>
+
+      {needsNamePrompt && onSaveName && (
+        <form
+          onSubmit={submitName}
+          className={`${CARD_CLASS} space-y-3 border-vn-green bg-vn-green-soft`}
+        >
+          <label
+            htmlFor="farmer-welcome-name"
+            className="block text-[20px] font-bold text-vn-text"
+          >
+            {t('आपका शुभ नाम क्या है?', 'What is your name?')}
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="farmer-welcome-name"
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              placeholder={t(
+                'अपना नाम लिखें (जैसे: आशा पटेल)',
+                'Enter your name (e.g. Asha Patel)',
+              )}
+              className={`${INPUT_CLASS} flex-1`}
+            />
+            <button
+              type="submit"
+              disabled={!nameInput.trim()}
+              className="min-h-[56px] shrink-0 rounded-[12px] bg-vn-green px-6 py-3 text-[18px] font-bold text-white disabled:opacity-45"
+            >
+              {t('आगे बढ़ें', 'Continue')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {hasActiveSession && onEndSession && (
+        <div className="rounded-[12px] border-2 border-vn-border bg-white p-4 space-y-2">
+          <p className="text-[15px] text-vn-muted">
+            {t(
+              'दूसरा किसान शुरू करने से पहले मौजूदा सत्र की जानकारी लॉग-आउट करके साफ़ करें।',
+              'Finished checking schemes? Log out to clear this farmer’s session before the next farmer begins.',
+            )}
+          </p>
+          <button type="button" onClick={onEndSession} className={BTN_SECONDARY}>
+            {t('लॉग आउट · नया किसान शुरू करें', 'Log out · Start new farmer session')}
+          </button>
+        </div>
+      )}
 
       {unfinishedApp && (
         <div className="rounded-[12px] border-2 border-vn-amber-border bg-vn-amber p-4">
@@ -231,10 +322,12 @@ export function ListeningScreen({
   }
 
   useEffect(() => {
-    if (!initialQuery) {
+    if (initialQuery) return
+    const timer = window.setTimeout(() => {
       beginListening()
-    }
+    }, 60)
     return () => {
+      window.clearTimeout(timer)
       recRef.current?.abort()
       recRef.current = null
     }
@@ -268,12 +361,24 @@ export function ListeningScreen({
           <p className="mt-3 min-h-[56px] w-full rounded-[12px] bg-vn-bg p-3 text-[20px] text-vn-text border border-vn-border">
             {transcript || t('अपनी बात बोलें…', 'Speak your need…')}
           </p>
+          {transcript.trim() ? (
+            <button
+              type="button"
+              onClick={() => {
+                recRef.current?.abort()
+                onConfirmQuery(transcript.trim())
+              }}
+              className={`${BTN_PRIMARY} mt-4`}
+            >
+              {t('सही है — आगे बढ़ें', 'Done — continue')}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={stopListening}
-            className={`${BTN_SECONDARY} mt-4`}
+            className={`${BTN_SECONDARY} mt-3`}
           >
-            {t('रोकें', 'Stop')}
+            {transcript.trim() ? t('रोकें और बदलें', 'Stop & edit') : t('रोकें / टाइप करें', 'Stop / type instead')}
           </button>
         </div>
       ) : (
@@ -286,6 +391,7 @@ export function ListeningScreen({
             aria-label={t('अपना सवाल लिखें या सुधारें', 'Type or edit your request')}
             value={transcript}
             onChange={(e) => {
+              transcriptRef.current = e.target.value
               setTranscript(e.target.value)
               setErrorCode(null)
             }}
