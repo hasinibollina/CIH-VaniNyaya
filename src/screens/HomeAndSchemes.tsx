@@ -183,6 +183,7 @@ export function ListeningScreen({
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [listening, setListening] = useState(false)
   const [transcript, setTranscript] = useState(initialQuery)
+  const transcriptRef = useRef(initialQuery)
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null)
   const [phase, setPhase] = useState<'listening' | 'review'>(
     initialQuery ? 'review' : 'listening',
@@ -190,12 +191,17 @@ export function ListeningScreen({
   const recRef = useRef<SpeechRecognizer | null>(null)
 
   function beginListening() {
+    recRef.current?.abort()
     setErrorCode(null)
     setTranscript('')
+    transcriptRef.current = ''
     setPhase('listening')
     const rec = createSpeechRecognizer(
       lang,
-      (text) => setTranscript(text),
+      (text) => {
+        transcriptRef.current = text
+        setTranscript(text)
+      },
       (err) => {
         setErrorCode(err)
         setListening(false)
@@ -209,15 +215,22 @@ export function ListeningScreen({
     if (rec) {
       recRef.current = rec
       setListening(true)
-      rec.start()
+      try {
+        rec.start()
+      } catch {
+        setListening(false)
+        setPhase('review')
+      }
     }
   }
 
   useEffect(() => {
-    if (!initialQuery) {
+    if (initialQuery) return
+    const timer = window.setTimeout(() => {
       beginListening()
-    }
+    }, 60)
     return () => {
+      window.clearTimeout(timer)
       recRef.current?.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,7 +240,7 @@ export function ListeningScreen({
     recRef.current?.abort()
     setListening(false)
     setPhase('review')
-    if (!transcript.trim() && !errorCode) {
+    if (!transcriptRef.current.trim() && !errorCode) {
       setErrorCode('speech_not_understood')
     }
   }
@@ -249,12 +262,24 @@ export function ListeningScreen({
           <p className="mt-3 min-h-[56px] w-full rounded-[12px] bg-vn-bg p-3 text-[20px] text-vn-text border border-vn-border">
             {transcript || t('अपनी बात बोलें…', 'Speak your need…')}
           </p>
+          {transcript.trim() ? (
+            <button
+              type="button"
+              onClick={() => {
+                recRef.current?.abort()
+                onConfirmQuery(transcript.trim())
+              }}
+              className={`${BTN_PRIMARY} mt-4`}
+            >
+              {t('सही है — आगे बढ़ें', 'Done — continue')}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={stopListening}
-            className={`${BTN_SECONDARY} mt-4`}
+            className={`${BTN_SECONDARY} mt-3`}
           >
-            {t('रोकें', 'Stop')}
+            {transcript.trim() ? t('रोकें और बदलें', 'Stop & edit') : t('रोकें / टाइप करें', 'Stop / type instead')}
           </button>
         </div>
       ) : (
@@ -267,6 +292,7 @@ export function ListeningScreen({
             aria-label={t('अपना सवाल लिखें या सुधारें', 'Type or edit your request')}
             value={transcript}
             onChange={(e) => {
+              transcriptRef.current = e.target.value
               setTranscript(e.target.value)
               setErrorCode(null)
             }}
