@@ -311,7 +311,6 @@ export function FormFillingScreen({
   schemeId,
   draft,
   onPrepared,
-  onUpdatePhone,
   onProceedToPortal,
   onBackToDetails,
 }: {
@@ -319,14 +318,12 @@ export function FormFillingScreen({
   schemeId: string
   draft: DraftState
   onPrepared: (prepared: ApiApplicationPrepareResponse) => void
-  onUpdatePhone: (phone: string) => void
   onProceedToPortal: () => void
   onBackToDetails: () => void
 }) {
   const t = (hi: string, en: string) => (lang === 'hi' ? hi : en)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [mobileFix, setMobileFix] = useState(draft.phone)
   const [prepared, setPrepared] = useState<ApiApplicationPrepareResponse | null>(
     draft.preparedApplication?.scheme_id === schemeId ? draft.preparedApplication : null,
   )
@@ -409,47 +406,6 @@ export function FormFillingScreen({
           </div>
         ))}
       </div>
-
-      {prepared.fields.some((f) => f.field_key === 'mobile_number' && !f.valid) && (
-        <div className={`${CARD_CLASS} space-y-3 border-vn-amber-border bg-vn-amber`}>
-          <label htmlFor="prep-mobile-fix" className="block text-[18px] font-bold text-vn-text">
-            {t(
-              'आवेदन के लिए 10 अंकों का मोबाइल नंबर दर्ज करें:',
-              'Enter your 10-digit mobile number for this application:',
-            )}
-          </label>
-          <input
-            id="prep-mobile-fix"
-            type="text"
-            inputMode="numeric"
-            maxLength={10}
-            value={mobileFix}
-            onChange={(e) => setMobileFix(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            placeholder={t(
-              '10 अंक टाइप करें (जैसे 9876543210)',
-              'Type 10 digits here (e.g. 9876543210)',
-            )}
-            className={INPUT_CLASS}
-          />
-          <p className="text-[14px] font-bold text-vn-muted">
-            {t(
-              `दर्ज अंक: ${mobileFix.length} / 10`,
-              `Digits entered: ${mobileFix.length} / 10`,
-            )}
-          </p>
-          <button
-            type="button"
-            disabled={mobileFix.length !== 10 || loading}
-            onClick={() => {
-              onUpdatePhone(mobileFix)
-              void runPrepare({ ...draft, phone: mobileFix })
-            }}
-            className={BTN_PRIMARY}
-          >
-            {t('नंबर सहेजें और फिर जाँचें', 'Save mobile & re-validate')}
-          </button>
-        </div>
-      )}
 
       <FixedBottomAction>
         <div className="space-y-3">

@@ -114,15 +114,6 @@
       "required": true,
       "format": "positive_number",
       "requires_official_verification": true
-    },
-    {
-      "field_key": "mobile_number",
-      "label_en": "Mobile number",
-      "label_hi": "मोबाइल नंबर",
-      "source": "applicant.mobile",
-      "required": true,
-      "format": "mobile_10",
-      "requires_official_verification": false
     }
   ],
   "application_portal": {

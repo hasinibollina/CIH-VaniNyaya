@@ -417,29 +417,33 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
             self.assertTrue((ok_sub.application_reference or "").startswith("VN-SANDBOX-"))
 
     def test_missing_and_invalid_application_fields_blocked(self) -> None:
-        bad_mobile_req = EligibilityCheckRequest(
-            land_record=LandRecordInput(**self.samples["mp_khasra_valid_hindi"]),
-            registration_profile=sample_registration(mobile="123"),
+        bad_khasra_rec = dict(self.samples["mp_khasra_valid_hindi"])
+        bad_khasra_rec["khasra_number"] = "invalid@#$"
+        bad_req = EligibilityCheckRequest(
+            land_record=LandRecordInput(**bad_khasra_rec),
+            registration_profile=sample_registration(),
             voice_responses=eligible_farmer_voice(),
         )
         prepared_bad = prepare_application_data(
             self.evaluator,
-            ApplicationPrepareRequest(scheme_id="PM_KISAN", eligibility_request=bad_mobile_req),
+            ApplicationPrepareRequest(scheme_id="PM_KISAN", eligibility_request=bad_req),
         )
         self.assertFalse(prepared_bad.ready_to_proceed)
-        self.assertTrue(any("mobile_number" in err for err in prepared_bad.format_errors))
+        self.assertTrue(any("khasra_number" in err for err in prepared_bad.format_errors))
 
-        missing_mobile_req = EligibilityCheckRequest(
-            land_record=LandRecordInput(**self.samples["mp_khasra_valid_hindi"]),
-            registration_profile=RegistrationProfile(full_name="रामलाल पटेल"),
+        missing_khasra_rec = dict(self.samples["mp_khasra_valid_hindi"])
+        missing_khasra_rec["khasra_number"] = None
+        missing_req = EligibilityCheckRequest(
+            land_record=LandRecordInput(**missing_khasra_rec),
+            registration_profile=sample_registration(),
             voice_responses=eligible_farmer_voice(),
         )
         prepared_missing = prepare_application_data(
             self.evaluator,
-            ApplicationPrepareRequest(scheme_id="PM_KISAN", eligibility_request=missing_mobile_req),
+            ApplicationPrepareRequest(scheme_id="PM_KISAN", eligibility_request=missing_req),
         )
         self.assertFalse(prepared_missing.ready_to_proceed)
-        self.assertIn("mobile_number", prepared_missing.missing_mandatory_fields)
+        self.assertIn("khasra_number", prepared_missing.missing_mandatory_fields)
 
     def test_integrated_backend_mounts_routes(self) -> None:
         health = self.backend_client.get("/health")

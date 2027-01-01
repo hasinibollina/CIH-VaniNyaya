@@ -85,15 +85,6 @@
       "requires_official_verification": false
     },
     {
-      "field_key": "mobile_number",
-      "label_en": "Mobile number",
-      "label_hi": "मोबाइल नंबर",
-      "source": "applicant.mobile",
-      "required": true,
-      "format": "mobile_10",
-      "requires_official_verification": false
-    },
-    {
       "field_key": "village_or_address",
       "label_en": "Village / Business address",
       "label_hi": "गाँव / कारोबार का पता",

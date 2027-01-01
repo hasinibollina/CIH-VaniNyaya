@@ -591,8 +591,6 @@ export default function App() {
           <RegistrationScreen
             lang={lang}
             farmer={draft.farmer}
-            mobile={draft.phone}
-            onChangeMobile={(phone) => setDraft((d) => ({ ...d, phone }))}
             step={draft.regStep}
             onStepChange={(regStep) => setDraft((d) => ({ ...d, regStep }))}
             onChangeFarmer={(farmer) => setDraft((d) => ({ ...d, farmer }))}
@@ -1008,7 +1006,6 @@ export default function App() {
             onPrepared={(preparedApplication) =>
               setDraft((d) => ({ ...d, preparedApplication }))
             }
-            onUpdatePhone={(phone) => setDraft((d) => ({ ...d, phone }))}
             onProceedToPortal={() => navigate('portal-gate')}
             onBackToDetails={() =>
               navigate(draft.ocrRecord ? 'confirm-details' : 'registration')
