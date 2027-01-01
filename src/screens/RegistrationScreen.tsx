@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LOCATION_TREE } from '../data/mockData'
 import { createSpeechRecognizer } from '../lib/speech'
 import type { SpeechRecognizer } from '../lib/speech'
@@ -38,14 +38,23 @@ export function RegistrationScreen({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const recRef = useRef<SpeechRecognizer | null>(null)
 
+  useEffect(() => {
+    return () => {
+      recRef.current?.abort()
+      recRef.current = null
+    }
+  }, [])
+
   function toggleVoice(fieldName: string, onValue: (val: string) => void) {
     setVoiceError(null)
     if (listeningField === fieldName) {
       recRef.current?.abort()
+      recRef.current = null
       setListeningField(null)
       return
     }
     recRef.current?.abort()
+    recRef.current = null
     const rec = createSpeechRecognizer(
       lang,
       (text) => onValue(text),
@@ -54,11 +63,17 @@ export function RegistrationScreen({
         setListeningField(null)
       },
       () => setListeningField(null),
+      { interimResults: false },
     )
     if (rec) {
       recRef.current = rec
-      setListeningField(fieldName)
-      rec.start()
+      try {
+        setListeningField(fieldName)
+        rec.start()
+      } catch {
+        setListeningField(null)
+        setVoiceError('mic_denied')
+      }
     }
   }
 

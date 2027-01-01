@@ -75,7 +75,13 @@ def check_from_raw_ocr_payload(payload: dict[str, Any]) -> EligibilityBatchRespo
     or failed ExtractionResponse objects) and returning structured HTTP 422 details.
     """
     raw_ocr = payload.get("ocr_payload")
-    record_index = int(payload.get("record_index", 0))
+    try:
+        record_index = int(payload.get("record_index", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=400,
+            detail="record_index must be a valid integer.",
+        )
     record, err_code, err_msg = parse_raw_ocr_payload(raw_ocr, record_index=record_index)
     if record is None:
         raise HTTPException(

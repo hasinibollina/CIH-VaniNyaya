@@ -1,7 +1,13 @@
 import type { ErrorCode, Lang, SpeakingSpeed } from '../types'
 
 type SpeechResult = {
-  results: ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>
+  results: ArrayLike<
+    ArrayLike<{ transcript: string; confidence?: number }> & { isFinal?: boolean }
+  >
+}
+
+export interface SpeechRecognizerOptions {
+  interimResults?: boolean
 }
 
 export interface SpeechRecognizer {
@@ -37,7 +43,11 @@ export function speakText(
 
 export function stopSpeaking(): void {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel()
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      // Ignore synthesis cancel errors in unsupported browsers
+    }
   }
 }
 
@@ -46,6 +56,7 @@ export function createSpeechRecognizer(
   onTranscript: (text: string) => void,
   onError: (code: ErrorCode) => void,
   onEnd: () => void,
+  options?: SpeechRecognizerOptions,
 ): SpeechRecognizer | null {
   if (typeof window === 'undefined') return null
   const win = window as unknown as {
@@ -59,11 +70,12 @@ export function createSpeechRecognizer(
   }
   try {
     const rawRec = new Ctor()
+    const useInterim = options?.interimResults ?? true
     rawRec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
-    rawRec.interimResults = true
-    rawRec.continuous = true
+    rawRec.interimResults = useInterim
+    rawRec.continuous = useInterim
     let cancelled = false
-    let gotResult = false
+    let ended = false
 
     const rec: SpeechRecognizer = {
       get lang() {
@@ -89,6 +101,7 @@ export function createSpeechRecognizer(
       onend: null,
       start() {
         cancelled = false
+        ended = false
         rawRec.start()
       },
       abort() {
@@ -105,12 +118,15 @@ export function createSpeechRecognizer(
       if (cancelled) return
       const chunks: string[] = []
       for (let i = 0; i < event.results.length; i++) {
-        const piece = event.results[i]?.[0]?.transcript?.trim()
+        const resultItem = event.results[i]
+        if (!useInterim && resultItem?.isFinal === false) {
+          continue
+        }
+        const piece = resultItem?.[0]?.transcript?.trim()
         if (piece) chunks.push(piece)
       }
       const text = chunks.join(' ').trim()
       if (text) {
-        gotResult = true
         onTranscript(text)
       }
     }
@@ -127,12 +143,9 @@ export function createSpeechRecognizer(
       }
     }
     rawRec.onend = () => {
-      if (cancelled) return
-      if (!gotResult) {
-        onEnd()
-      } else {
-        onEnd()
-      }
+      if (cancelled || ended) return
+      ended = true
+      onEnd()
     }
     return rec
   } catch {
@@ -171,6 +184,10 @@ export async function processDocumentFile(
     return { ok: false, errorCode: 'unsupported_format' }
   }
 
+  if (file.size === 0) {
+    return { ok: false, errorCode: 'processing_failed' }
+  }
+
   if (file.size > MAX_FILE_BYTES) {
     return { ok: false, errorCode: 'file_too_large' }
   }
@@ -184,7 +201,7 @@ export async function processDocumentFile(
       fileType: file.type || 'application/pdf',
       fileSize: file.size,
       isPdf: true,
-      pageCount: 2,
+      pageCount: 0,
       issueHint: null,
     }
   }
