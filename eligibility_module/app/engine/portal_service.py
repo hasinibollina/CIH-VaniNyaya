@@ -158,12 +158,12 @@ class PortalWorkflowService:
             expires_in_seconds=self.otp_ttl_seconds,
             sandbox_otp_hint=("Demo OTP: 123456" if (req.demo_mode and not sent_real_sms) else None),
             message_en=(
-                "Real confirmation OTP sent to your mobile via TextBee SMS. Enter the 6-digit OTP to continue."
+                "Confirmation OTP sent to your mobile via TextBee SMS. Enter the 6-digit OTP to continue."
                 if sent_real_sms
                 else "Official portal OTP session initiated (sandbox/assisted mode). Enter the OTP on the official portal or verify your portal session OTP."
             ),
             message_hi=(
-                "आपके मोबाइल पर TextBee द्वारा असली OTP भेजा गया है। कृपया 6 अंकों का OTP दर्ज करें।"
+                "आपके मोबाइल पर TextBee द्वारा OTP भेजा गया है। कृपया 6 अंकों का OTP दर्ज करें।"
                 if sent_real_sms
                 else "सरकारी पोर्टल OTP प्रक्रिया शुरू हो गई है। कृपया OTP दर्ज करके पुष्टि करें।"
             ),
@@ -268,11 +268,11 @@ class PortalWorkflowService:
             is_simulated_portal=True,
             portal_url=draft["portal_url"],
             message_en=(
-                f"Real Email OTP verified via Supabase{verified_label}. "
+                f"Email OTP verified{verified_label}. "
                 "Review your application details and confirm submission."
             ),
             message_hi=(
-                f"Supabase ईमेल OTP{verified_label} सत्यापित हो गया। "
+                f"ईमेल OTP{verified_label} सत्यापित हो गया। "
                 "अब विवरण जाँचकर जमा करने की पुष्टि करें।"
             ),
             submitted_payload_summary=draft["prepared_payload"],

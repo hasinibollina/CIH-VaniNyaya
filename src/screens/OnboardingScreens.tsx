@@ -283,7 +283,7 @@ export function MobileScreen({
                 : 'border-vn-border bg-vn-bg text-vn-text'
             }`}
           >
-            {t('ईमेल OTP (असली)', 'Real Email OTP')}
+            {t('ईमेल OTP', 'Email OTP')}
           </button>
           <button
             type="button"
@@ -310,8 +310,8 @@ export function MobileScreen({
         <p className="mt-2 text-[18px] text-vn-muted">
           {channel === 'email'
             ? t(
-                'जाँच के लिए आपके ईमेल पर असली OTP कोड भेजा जाएगा।',
-                'We will send a real 6-digit OTP code to your email inbox.',
+                'जाँच के लिए आपके ईमेल पर 6 अंकों का OTP कोड भेजा जाएगा।',
+                'We will send a 6-digit OTP code to your email inbox.',
               )
             : t(
                 'जाँच के लिए आपके नंबर पर 6 अंकों का कोड आएगा।',

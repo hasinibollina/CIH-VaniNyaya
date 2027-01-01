@@ -618,6 +618,12 @@ export default function App() {
               Boolean(draft.ocrRecord) ||
               Boolean(draft.batchEligibility)
             }
+            onSaveName={(fullName) =>
+              setDraft((d) => ({
+                ...d,
+                farmer: { ...d.farmer, fullName },
+              }))
+            }
             onEndSession={() => void handleClearAllAndReset('home')}
             onToggleLang={() =>
               setDraft((d) => ({ ...d, lang: d.lang === 'hi' ? 'en' : 'hi' }))

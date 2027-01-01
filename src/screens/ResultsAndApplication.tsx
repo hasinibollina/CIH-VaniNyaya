@@ -573,12 +573,12 @@ export function PortalGateScreen({
 
       <div className={`${CARD_CLASS} space-y-3`}>
         <h3 className="text-[20px] font-bold text-vn-text">
-          {t('1. ईमेल OTP सत्यापन (Supabase Gmail SMTP)', '1. Real Email OTP verification (Supabase)')}
+          {t('1. ईमेल OTP सत्यापन', '1. Email OTP verification')}
         </h3>
         <p className="text-[15px] text-vn-muted">
           {t(
-            'अपना ईमेल दर्ज करें — आपके इनबॉक्स में असली 6 अंकों का OTP भेजा जाएगा।',
-            'Enter your email address to receive a real 6-digit OTP via Supabase SMTP.',
+            'अपना ईमेल दर्ज करें — आपके इनबॉक्स में 6 अंकों का OTP भेजा जाएगा।',
+            'Enter your email address to receive a 6-digit OTP.',
           )}
         </p>
         <input
@@ -600,15 +600,15 @@ export function PortalGateScreen({
             ? t('OTP भेज रहे हैं…', 'Sending OTP…')
             : otpSentTo
               ? t('नया ईमेल OTP फिर भेजें', 'Resend Email OTP')
-              : t('ईमेल पर असली OTP भेजें', 'Send Real OTP to Email')}
+              : t('ईमेल पर OTP भेजें', 'Send OTP to Email')}
         </button>
 
         {otpSentTo && !workflow?.otp_verified && (
           <div className="space-y-2 pt-2">
             <p className="rounded-[8px] border border-vn-green bg-vn-green-soft p-3 text-[15px] font-bold text-vn-green">
               {t(
-                `असली OTP ${otpSentTo} पर भेज दिया गया है। अपना इनबॉक्स (या Spam फ़ोल्डर) जांचें और कोड डालें।`,
-                `Real OTP sent to ${otpSentTo}. Check your inbox (or Spam folder) and enter the code below.`,
+                `OTP ${otpSentTo} पर भेज दिया गया है। अपना इनबॉक्स (या Spam फ़ोल्डर) जांचें और कोड डालें।`,
+                `OTP sent to ${otpSentTo}. Check your inbox (or Spam folder) and enter the code below.`,
               )}
             </p>
             <input
