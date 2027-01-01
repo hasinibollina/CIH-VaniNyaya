@@ -1,0 +1,85 @@
+{
+    "document_type": "B-1",
+    "source_document": "b1_sample.pdf",
+    "metadata": {
+        "village": "सांकरी",
+        "patwari_halka": "मोहपा",
+        "tehsil": "गाडरवारा",
+        "district": "नरसिंहपुर",
+        "record_year": "2022-2023",
+        "field_confidence": {
+            "village": 0.65,
+            "patwari_halka": 0.91,
+            "tehsil": 0.17,
+            "district": 0.77,
+            "record_year": 0.92,
+            "khata_number": 0.96
+        },
+        "raw_candidates": {
+            "village": {
+                "raw_text": "ग्राम: सांकरी",
+                "ocr_confidence": 0.725
+            },
+            "patwari_halka": {
+                "raw_text": "पटवारी हल्का: मोहपा",
+                "ocr_confidence": 0.9067
+            },
+            "tehsil": {
+                "raw_text": "तहसील; गाडरवारा",
+                "ocr_confidence": 0.465
+            },
+            "district": {
+                "raw_text": "जिला: नरसिंहपुर",
+                "ocr_confidence": 0.86
+            },
+            "record_year": {
+                "raw_text": "me: 2022-2023",
+                "ocr_confidence": 0.68
+            }
+        },
+        "review_required": [
+            "tehsil"
+        ],
+        "khata_number": "363"
+    },
+    "records": [
+        {
+            "page_number": 1,
+            "document_type": "B-1",
+            "district": "नरसिंहपुर",
+            "tehsil": "गाडरवारा",
+            "village": "सांकरी",
+            "record_year": "2022-2023",
+            "khata_number": "363",
+            "landholder_name": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+            "father_or_husband_name": "नवनीत्त लाल महेश महेश्वरी",
+            "address": "ठेनी बनखेडी नरसिंहपुर मध्य प्रदेश",
+            "land_share": "सम्पूर्ण भाग",
+            "khasra_number": "4/3 (S)",
+            "total_area": "0.1780",
+            "area_unit": "हेक्टेयर",
+            "land_type": "औद्योगिक एवं खनन",
+            "land_revenue": "2670.00",
+            "extraction_confidence": 0.8699,
+            "field_confidence": {
+                "khata_number": 0.96,
+                "landholder_name": 0.5975,
+                "father_or_husband_name": 0.69,
+                "address": 0.944,
+                "land_share": 0.935,
+                "khasra_number": 0.9,
+                "total_area": 0.95,
+                "area_unit": 0.82,
+                "land_type": 0.9525,
+                "land_revenue": 0.95
+            },
+            "review_required": true,
+            "review_fields": [
+                "landholder_name"
+            ],
+            "raw_owner_text": "श्री | नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच | 7कासंचालक विनीत पिता नवनीत्त | लाल महेश महेश्वरी | पता ठेनी बनखेडी नरसिंहपुर मध्य | प्रदेश | सम्पूर्ण भाग | भूमि स्वामी"
+        }
+    ],
+    "total_records": 1,
+    "review_required_count": 1
+}
