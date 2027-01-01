@@ -136,6 +136,8 @@ export default function App() {
   const [tempFile, setTempFile] = useState<File | null>(null)
   const [tempIssueHint, setTempIssueHint] = useState<'blurry' | 'glare' | null>(null)
   const [clarityFailures, setClarityFailures] = useState(0)
+  const [sendingDoc, setSendingDoc] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
 
   const lang = draft.lang
   const t = useCallback(
@@ -719,6 +721,8 @@ export default function App() {
               const nextDraft: DraftState = {
                 ...draft,
                 ocrRecord: rec,
+                ocrRecords: extraction.records,
+                selectedOcrRecordIndex: 0,
                 ocrConfirmedFields: [],
                 ocrFieldOverrides: {},
                 conflictResolutions: [],
@@ -728,9 +732,15 @@ export default function App() {
                 },
               }
               setDraft(nextDraft)
-              void runBatchEvaluation(nextDraft).then(() => {
-                navigate('upload-doc')
-              })
+              void runBatchEvaluation(nextDraft)
+                .catch((err) => {
+                  setCheckError(
+                    err instanceof Error ? err.message : 'Eligibility evaluation failed.',
+                  )
+                })
+                .finally(() => {
+                  navigate('upload-doc')
+                })
             }}
             onUseSample={() => {}}
           />
@@ -743,35 +753,71 @@ export default function App() {
             previewUrl={tempPreviewUrl}
             issueHint={tempIssueHint}
             failures={clarityFailures}
+            busy={sendingDoc}
+            uploadError={uploadError}
             onSend={() => {
+              if (sendingDoc) return
               const resolveOcr = async () => {
-                let extractedRec = draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]
-                if (tempFile) {
-                  try {
-                    const liveOcr = await extractDocumentViaOcrApi(tempFile)
-                    if (liveOcr?.success && liveOcr.records.length > 0) {
-                      extractedRec = liveOcr.records[0]
-                    }
-                  } catch {
-                    // Fall back to sample OCR structure if Teammate 1's OCR endpoint is offline
+                setSendingDoc(true)
+                setUploadError(null)
+                try {
+                  if (!tempFile) {
+                    setUploadError(
+                      t(
+                        'कृपया भेजने से पहले एक PDF या फ़ोटो चुनें।',
+                        'Please choose a PDF or image file before uploading.',
+                      ),
+                    )
+                    return
                   }
+                  const liveOcr = await extractDocumentViaOcrApi(tempFile)
+                  if (!liveOcr || !liveOcr.success || liveOcr.records.length === 0) {
+                    setUploadError(
+                      liveOcr?.message ||
+                        t(
+                          'कागज़ से जानकारी नहीं पढ़ी जा सकी। कृपया साफ़ खसरा या B-1 कागज़ डालें।',
+                          'Could not extract land-record fields. Please upload a clear Khasra or B-1 document.',
+                        ),
+                    )
+                    return
+                  }
+                  const docKey = liveOcr.document_type === 'B-1' ? 'b1' : tempDocMeta.docKey
+                  const nextDraft: DraftState = {
+                    ...draft,
+                    ocrRecord: liveOcr.records[0],
+                    ocrRecords: liveOcr.records,
+                    selectedOcrRecordIndex: 0,
+                    ocrConfirmedFields: [],
+                    ocrFieldOverrides: {},
+                    conflictResolutions: [],
+                    uploadedDocs: { ...draft.uploadedDocs, [docKey]: true },
+                  }
+                  setDraft(nextDraft)
+                  await runBatchEvaluation(nextDraft)
+                  navigate('upload-doc')
+                } catch (err) {
+                  setUploadError(
+                    err instanceof Error
+                      ? err.message
+                      : t(
+                          'सर्वर से संपर्क नहीं हो सका। कृपया बाद में प्रयास करें।',
+                          'Could not reach the backend OCR server. Please try again.',
+                        ),
+                  )
+                } finally {
+                  setSendingDoc(false)
                 }
-                const nextDraft: DraftState = {
-                  ...draft,
-                  ocrRecord: extractedRec,
-                  ocrConfirmedFields: [],
-                  ocrFieldOverrides: {},
-                  conflictResolutions: [],
-                  uploadedDocs: { ...draft.uploadedDocs, [tempDocMeta.docKey]: true },
-                }
-                setDraft(nextDraft)
-                await runBatchEvaluation(nextDraft)
-                navigate('upload-doc')
               }
               void resolveOcr()
             }}
-            onRetake={() => navigate('add-doc')}
-            onChangeFile={() => navigate('add-doc')}
+            onRetake={() => {
+              setUploadError(null)
+              navigate('add-doc')
+            }}
+            onChangeFile={() => {
+              setUploadError(null)
+              navigate('add-doc')
+            }}
             onHelp={() => navigate('help')}
           />
         )}
@@ -789,6 +835,26 @@ export default function App() {
           <ConfirmDetailsScreen
             lang={lang}
             ocrRecord={draft.ocrRecord ?? SAMPLE_OCR_EXTRACTION.records[0]}
+            allRecords={draft.ocrRecords}
+            selectedRecordIndex={draft.selectedOcrRecordIndex ?? 0}
+            onSelectRecordIndex={(idx) => {
+              const chosen = draft.ocrRecords?.[idx]
+              if (!chosen) return
+              const nextDraft: DraftState = {
+                ...draft,
+                ocrRecord: chosen,
+                selectedOcrRecordIndex: idx,
+                ocrConfirmedFields: [],
+                ocrFieldOverrides: {},
+                conflictResolutions: [],
+              }
+              setDraft(nextDraft)
+              void runBatchEvaluation(nextDraft).catch((err) => {
+                setCheckError(
+                  err instanceof Error ? err.message : 'Eligibility evaluation failed.',
+                )
+              })
+            }}
             farmer={draft.farmer}
             confirmedFields={draft.ocrConfirmedFields}
             fieldOverrides={draft.ocrFieldOverrides}
@@ -803,7 +869,11 @@ export default function App() {
               )
               const nextDraft = { ...draft, ocrConfirmedFields: nextConfirmed }
               setDraft(nextDraft)
-              void runBatchEvaluation(nextDraft)
+              void runBatchEvaluation(nextDraft).catch((err) => {
+                setCheckError(
+                  err instanceof Error ? err.message : 'Eligibility evaluation failed.',
+                )
+              })
             }}
             onOverrideField={(fieldName, newVal) => {
               const nextOverrides = { ...draft.ocrFieldOverrides, [fieldName]: newVal }
@@ -816,7 +886,11 @@ export default function App() {
                 ocrConfirmedFields: nextConfirmed,
               }
               setDraft(nextDraft)
-              void runBatchEvaluation(nextDraft)
+              void runBatchEvaluation(nextDraft).catch((err) => {
+                setCheckError(
+                  err instanceof Error ? err.message : 'Eligibility evaluation failed.',
+                )
+              })
             }}
             onResolveConflict={(fieldName, resolution) => {
               const nextRes = [
@@ -825,7 +899,11 @@ export default function App() {
               ]
               const nextDraft = { ...draft, conflictResolutions: nextRes }
               setDraft(nextDraft)
-              void runBatchEvaluation(nextDraft)
+              void runBatchEvaluation(nextDraft).catch((err) => {
+                setCheckError(
+                  err instanceof Error ? err.message : 'Eligibility evaluation failed.',
+                )
+              })
             }}
             onConfirmAll={() => {
               void runBatchEvaluation().then((batch) => {

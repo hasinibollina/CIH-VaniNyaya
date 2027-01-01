@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parent
-for path_str in (str(REPO_ROOT), str(BACKEND_DIR)):
+LAND_RECORD_DIR = REPO_ROOT / "land_record_module"
+for path_str in (str(REPO_ROOT), str(BACKEND_DIR), str(LAND_RECORD_DIR)):
     if path_str not in sys.path:
         sys.path.insert(0, path_str)
 
@@ -21,8 +22,18 @@ from eligibility_module.app.api.routes import (  # noqa: E402
 )
 from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
     ExtractionResponseInput,
+    LandRecordInput,
 )
-from ocr_service import extract_land_record_from_bytes  # noqa: E402
+from app.api.routes import (  # noqa: E402
+    ALLOWED_EXTENSIONS as OCR_ALLOWED_EXTENSIONS,
+    _build_b1_response,
+    _build_khasra_response,
+    _load_uploaded_images,
+    _run_ocr_on_pages,
+    classify_document,
+)
+from app.extraction.b1_extractor import RENDER_DPI as B1_RENDER_DPI  # noqa: E402
+from app.integration.eligibility_bridge import transform_ocr_to_land_records  # noqa: E402
 from otp_service import (  # noqa: E402
     OtpActionResponse,
     PlatformOtpService,
@@ -42,7 +53,14 @@ extra_origins = [
     if o.strip()
 ]
 allowed_origins = list(
-    {frontend_origin, "http://localhost:8443", "http://localhost:5173", *extra_origins}
+    {
+        frontend_origin,
+        "http://localhost:8443",
+        "http://127.0.0.1:8443",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        *extra_origins,
+    }
 )
 
 app.add_middleware(
@@ -68,18 +86,81 @@ async def extract_uploaded_land_record(
     file: UploadFile = File(...),
 ) -> ExtractionResponseInput:
     """
-    Extract MP Khasra / B-1 fields in RAM from an uploaded image or PDF using
-    PyMuPDF + OpenCV + Hindi/English Tesseract OCR, returning ExtractionResponse JSON.
+    Extract MP Khasra / B-1 metadata and all landholder records using the
+    tested land_record_module pipeline (PyMuPDF + OpenCV + Hindi/English Tesseract),
+    adapted into ExtractionResponseInput JSON for eligibility evaluation.
     """
-    content = await file.read()
-    try:
-        return extract_land_record_from_bytes(
-            file_bytes=content,
-            filename=file.filename or "uploaded_document",
-            content_type=file.content_type,
+    filename = file.filename or "uploaded_document"
+    extension = Path(filename).suffix.lower()
+
+    if extension not in OCR_ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported file format '{extension or 'unknown'}'. "
+                "Please upload a PDF, JPG, JPEG, or PNG file."
+            ),
         )
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+
+    try:
+        page_images = _load_uploaded_images(content, extension, pdf_dpi=250)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"OCR processing failed: {exc}") from exc
+        raise HTTPException(
+            status_code=400,
+            detail="Could not decode the uploaded PDF or image file.",
+        ) from exc
+
+    try:
+        ocr_data = _run_ocr_on_pages(page_images)
+        first_page_text = ocr_data["pages"][0]["text"] if ocr_data.get("pages") else ""
+        document_type = classify_document(first_page_text)
+
+        if document_type == "Unknown":
+            return ExtractionResponseInput(
+                success=False,
+                filename=filename,
+                document_type="Unknown",
+                records=[],
+                message=(
+                    "Could not reliably identify the uploaded document as a "
+                    "Khasra or B-1 land record."
+                ),
+            )
+
+        if document_type == "Khasra":
+            raw_response = _build_khasra_response(filename, ocr_data, page_images)
+        else:
+            b1_images = (
+                _load_uploaded_images(content, extension, pdf_dpi=B1_RENDER_DPI)
+                if extension == ".pdf"
+                else page_images
+            )
+            raw_response = _build_b1_response(filename, b1_images)
+
+        adapted_records = [
+            LandRecordInput.model_validate(item)
+            for item in transform_ocr_to_land_records(raw_response)
+        ]
+        return ExtractionResponseInput(
+            success=bool(raw_response.get("success", True)),
+            filename=filename,
+            document_type=document_type,
+            records=adapted_records,
+            message=raw_response.get("message", "Extraction complete."),
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="OCR processing failed. Please try a clearer document.",
+        )
 
 
 @app.get("/api/me", response_model=AuthenticatedUser)
