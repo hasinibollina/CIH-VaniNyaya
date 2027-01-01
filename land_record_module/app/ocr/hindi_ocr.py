@@ -1,12 +1,17 @@
 
+import os
+import shutil
+
 import cv2
 import pytesseract
 from pytesseract import Output
 
-# Tesseract installation path on Windows
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+# Use Windows Tesseract path when running on Windows; Linux/Docker uses PATH
+_WIN_TESSERACT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+if os.name == "nt" and os.path.exists(_WIN_TESSERACT):
+    pytesseract.pytesseract.tesseract_cmd = _WIN_TESSERACT
+elif _found_tess := shutil.which("tesseract"):
+    pytesseract.pytesseract.tesseract_cmd = _found_tess
 
 
 class HindiLandRecordOCR:
