@@ -22,21 +22,46 @@ export async function extractDocumentViaOcrApi(
   if (!OCR_API_URL) return null
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch(OCR_API_URL, { method: 'POST', body: form })
+  let res: Response
+  try {
+    res = await fetch(OCR_API_URL, { method: 'POST', body: form })
+  } catch {
+    throw new Error(
+      `Could not connect to the OCR backend (${API_BASE}). Please make sure the FastAPI server is running.`,
+    )
+  }
   if (!res.ok) {
-    throw new Error(`OCR service returned HTTP ${res.status}`)
+    let detail = `OCR service returned HTTP ${res.status}`
+    try {
+      const errBody = (await res.json()) as { detail?: unknown }
+      if (typeof errBody.detail === 'string') {
+        detail = errBody.detail
+      } else if (errBody.detail && typeof errBody.detail === 'object') {
+        detail = JSON.stringify(errBody.detail)
+      }
+    } catch {
+      // Ignore parse failure
+    }
+    throw new Error(detail)
   }
   return (await res.json()) as ExtractionResponsePayload
 }
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+      ...init,
+    })
+  } catch {
+    throw new Error(
+      `Could not connect to the backend API (${API_BASE}). Please make sure the FastAPI server is running.`,
+    )
+  }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`
     try {

@@ -332,6 +332,8 @@ export interface DraftState {
   missingAnswers: MissingAnswers
   verdict: EligibilityVerdict | ''
   ocrRecord: OcrLandRecordPayload | null
+  ocrRecords?: OcrLandRecordPayload[]
+  selectedOcrRecordIndex?: number
   ocrConfirmedFields: string[]
   ocrFieldOverrides: Record<string, string>
   conflictResolutions: Array<{

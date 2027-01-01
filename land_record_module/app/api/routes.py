@@ -1,3 +1,4 @@
+import json
 import logging
 import tempfile
 from pathlib import Path
@@ -5,13 +6,17 @@ from typing import Any, Optional
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.extraction.b1_extractor import RENDER_DPI as B1_RENDER_DPI
 from app.extraction.b1_extractor import extract_b1_document
 from app.extraction.field_extractor import extract_metadata
 from app.extraction.table_extractor import extract_khasra_owners
+from app.integration.eligibility_bridge import (
+    evaluate_all_landholders,
+    evaluate_with_eligibility_module,
+)
 from app.ocr.hindi_ocr import HindiLandRecordOCR
 from app.preprocessing.image_cleaner import clean_image_grayscale_upscale
 from app.preprocessing.pdf_converter import convert_pdf_to_images
@@ -379,4 +384,91 @@ async def extract_land_record(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=500,
             detail=f"An internal error occurred while extracting {document_type} fields.",
+        )
+
+
+def _parse_optional_json(raw: Optional[str], field_name: str, expected_type: type):
+    """Safely parse an optional JSON form field."""
+    if raw is None or not raw.strip():
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid JSON in '{field_name}'.",
+        )
+    if not isinstance(parsed, expected_type):
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{field_name}' must be a JSON {expected_type.__name__}.",
+        )
+    return parsed
+
+
+@router.post("/extract-and-evaluate")
+async def extract_and_evaluate_land_record(
+    file: UploadFile = File(...),
+    record_index: int = Form(0),
+    evaluate_all_owners: bool = Form(False),
+    voice_responses_json: Optional[str] = Form(None),
+    registration_profile_json: Optional[str] = Form(None),
+    confirmed_fields_json: Optional[str] = Form(None),
+    scheme_ids_json: Optional[str] = Form(None),
+):
+    """
+    End-to-end workflow:
+      1. Upload Khasra or B-1 document (PDF, JPG, JPEG, PNG).
+      2. Extract structured metadata and landholder records.
+      3. Transform extracted JSON into eligibility_module's LandRecordInput.
+      4. Evaluate actual government scheme eligibility rules.
+    """
+    voice_responses = _parse_optional_json(voice_responses_json, "voice_responses_json", dict)
+    registration_profile = _parse_optional_json(
+        registration_profile_json, "registration_profile_json", dict
+    )
+    confirmed_fields = _parse_optional_json(confirmed_fields_json, "confirmed_fields_json", list)
+    scheme_ids = _parse_optional_json(scheme_ids_json, "scheme_ids_json", list)
+
+    extraction = await extract_land_record(file=file)
+    if isinstance(extraction, JSONResponse):
+        return extraction
+
+    try:
+        if evaluate_all_owners:
+            evaluations = evaluate_all_landholders(
+                extraction_response=extraction,
+                registration_profile=registration_profile,
+                voice_responses=voice_responses,
+                confirmed_fields=confirmed_fields,
+                scheme_ids=scheme_ids,
+            )
+            return {
+                **extraction,
+                "eligibility_evaluations": evaluations,
+            }
+
+        evaluation = evaluate_with_eligibility_module(
+            extraction_response=extraction,
+            record_index=record_index,
+            registration_profile=registration_profile,
+            voice_responses=voice_responses,
+            confirmed_fields=confirmed_fields,
+            scheme_ids=scheme_ids,
+        )
+        return {
+            **extraction,
+            "eligibility_input": evaluation["eligibility_input"],
+            "eligibility_result": evaluation["eligibility_result"],
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+    except Exception:
+        logger.exception("Eligibility evaluation failed for '%s'", extraction.get("filename"))
+        raise HTTPException(
+            status_code=500,
+            detail="An internal error occurred during eligibility evaluation.",
         )

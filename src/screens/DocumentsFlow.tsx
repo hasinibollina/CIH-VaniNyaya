@@ -348,6 +348,8 @@ export function PreviewScreen({
   previewUrl,
   issueHint,
   failures,
+  busy = false,
+  uploadError = null,
   onSend,
   onRetake,
   onChangeFile,
@@ -358,6 +360,8 @@ export function PreviewScreen({
   previewUrl: string
   issueHint: 'blurry' | 'glare' | null
   failures: number
+  busy?: boolean
+  uploadError?: string | null
   onSend: () => void
   onRetake: () => void
   onChangeFile: () => void
@@ -421,15 +425,24 @@ export function PreviewScreen({
         )}
       </div>
 
+      {uploadError && (
+        <div
+          role="alert"
+          className="rounded-[12px] border-2 border-vn-red bg-vn-red-soft p-4 text-[17px] font-bold text-vn-red"
+        >
+          {uploadError}
+        </div>
+      )}
+
       <FixedBottomAction>
         <div className="space-y-3">
-          <button type="button" onClick={onSend} className={BTN_PRIMARY}>
-            {t('यही भेजें', 'Send this')}
+          <button type="button" disabled={busy} onClick={onSend} className={BTN_PRIMARY}>
+            {busy ? t('भेज और पढ़ रहे हैं…', 'Uploading & reading…') : t('यही भेजें', 'Send this')}
           </button>
-          <button type="button" onClick={onRetake} className={BTN_SECONDARY}>
+          <button type="button" disabled={busy} onClick={onRetake} className={BTN_SECONDARY}>
             {t('फिर लें', 'Retake')}
           </button>
-          <button type="button" onClick={onChangeFile} className={BTN_SECONDARY}>
+          <button type="button" disabled={busy} onClick={onChangeFile} className={BTN_SECONDARY}>
             {t('फ़ाइल बदलें', 'Change file')}
           </button>
         </div>
@@ -510,6 +523,9 @@ export function UploadReadingScreen({
 export function ConfirmDetailsScreen({
   lang,
   ocrRecord,
+  allRecords,
+  selectedRecordIndex = 0,
+  onSelectRecordIndex,
   farmer,
   confirmedFields,
   fieldOverrides,
@@ -523,6 +539,9 @@ export function ConfirmDetailsScreen({
 }: {
   lang: Lang
   ocrRecord: OcrLandRecordPayload
+  allRecords?: OcrLandRecordPayload[]
+  selectedRecordIndex?: number
+  onSelectRecordIndex?: (idx: number) => void
   farmer: FarmerProfile
   confirmedFields: string[]
   fieldOverrides: Record<string, string>
@@ -547,10 +566,15 @@ export function ConfirmDetailsScreen({
 
   const rows: Array<{ key: keyof OcrLandRecordPayload; labelHi: string; labelEn: string }> = [
     { key: 'landholder_name', labelHi: 'भूमिस्वामी का नाम', labelEn: 'Landholder name' },
+    { key: 'father_or_husband_name', labelHi: 'पिता / पति का नाम', labelEn: 'Father / husband name' },
     { key: 'district', labelHi: 'जिला', labelEn: 'District' },
+    { key: 'tehsil', labelHi: 'तहसील', labelEn: 'Tehsil' },
     { key: 'village', labelHi: 'गाँव', labelEn: 'Village' },
+    { key: 'record_year', labelHi: 'अभिलेख वर्ष', labelEn: 'Record year' },
+    { key: 'khata_number', labelHi: 'खाता क्रमांक', labelEn: 'Khata number' },
     { key: 'khasra_number', labelHi: 'खसरा नंबर', labelEn: 'Khasra number' },
     { key: 'total_area', labelHi: 'ज़मीन का रकबा', labelEn: 'Land area' },
+    { key: 'land_share', labelHi: 'हिस्सा / अंश', labelEn: 'Ownership share' },
     { key: 'land_type', labelHi: 'भूमि का प्रकार', labelEn: 'Land type' },
     { key: 'crop_details', labelHi: 'फसल विवरण', labelEn: 'Crop details' },
   ]
@@ -578,6 +602,45 @@ export function ConfirmDetailsScreen({
       <h2 className="text-[28px] font-bold text-vn-text">
         {t('क्या यह जानकारी सही है?', 'Is this information correct?')}
       </h2>
+
+      <div className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-2 text-[16px]`}>
+        <span>
+          <strong>{t('दस्तावेज़ प्रकार:', 'Document type:')}</strong> {ocrRecord.document_type}
+        </span>
+        {typeof ocrRecord.extraction_confidence === 'number' && (
+          <span className="rounded-[8px] border border-vn-border bg-vn-bg px-3 py-1 font-bold text-vn-text">
+            {t('OCR विश्वास:', 'OCR confidence:')} {Math.round(ocrRecord.extraction_confidence * 100)}%
+          </span>
+        )}
+      </div>
+
+      {allRecords && allRecords.length > 1 && onSelectRecordIndex && (
+        <div className={`${CARD_CLASS} space-y-2`}>
+          <p className="text-[16px] font-bold text-vn-text">
+            {t(
+              `इस कागज़ में ${allRecords.length} खातेदार मिले — चुनें:`,
+              `${allRecords.length} landholders found — select one:`,
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {allRecords.map((rec, idx) => (
+              <button
+                key={`${rec.landholder_name ?? 'owner'}-${idx}`}
+                type="button"
+                onClick={() => onSelectRecordIndex(idx)}
+                className={`min-h-[44px] rounded-[8px] border px-3 py-1.5 text-[15px] font-bold ${
+                  idx === selectedRecordIndex
+                    ? 'border-vn-green bg-vn-green text-white'
+                    : 'border-vn-border bg-white text-vn-text'
+                }`}
+              >
+                {rec.landholder_name || `#${idx + 1}`}
+                {rec.land_share ? ` (${rec.land_share})` : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {conflicts.map((conflict) => (
         <div
@@ -615,13 +678,27 @@ export function ConfirmDetailsScreen({
       <div className="space-y-3">
         {rows.map((row) => {
           const originalVal = ocrRecord[row.key]
-          const effectiveVal =
+          const baseDisplayVal =
             fieldOverrides[row.key] ??
             provenanceMap.get(row.key) ??
             (typeof originalVal === 'string' ? originalVal : '') ??
             ''
+          const effectiveVal =
+            row.key === 'total_area' && baseDisplayVal && ocrRecord.area_unit
+              ? baseDisplayVal.includes(ocrRecord.area_unit)
+                ? baseDisplayVal
+                : `${baseDisplayVal} ${ocrRecord.area_unit}`
+              : baseDisplayVal
           const lowItem = lowConfMap.get(row.key)
-          const isUncertain = Boolean(lowItem) && !confirmedFields.includes(row.key)
+          const fieldScore = ocrRecord.field_confidence?.[row.key]
+          const effectiveScore =
+            lowItem?.confidence ?? (typeof fieldScore === 'number' ? fieldScore : undefined)
+          const isLowByScore =
+            typeof effectiveScore === 'number' &&
+            effectiveScore < 0.85 &&
+            Boolean(baseDisplayVal)
+          const isUncertain =
+            (Boolean(lowItem) || isLowByScore) && !confirmedFields.includes(row.key)
           const isEditing = editingField === row.key
 
           return (
@@ -633,13 +710,13 @@ export function ConfirmDetailsScreen({
                   : 'border-vn-border bg-white'
               }`}
             >
-              {lowItem && isUncertain && (
+              {isUncertain && typeof effectiveScore === 'number' && (
                 <div className="mb-2 flex items-center gap-2 text-[16px] font-bold text-vn-text">
                   <Icon name="warn" size={20} />
                   <span>
                     {t(
-                      `कम विश्वास स्कोर (${Math.round(lowItem.confidence * 100)}%) — कृपया जाँचें`,
-                      `Low OCR confidence (${Math.round(lowItem.confidence * 100)}%) — please verify`,
+                      `कम विश्वास स्कोर (${Math.round(effectiveScore * 100)}%) — कृपया जाँचें`,
+                      `Low OCR confidence (${Math.round(effectiveScore * 100)}%) — please verify`,
                     )}
                   </span>
                 </div>
@@ -647,7 +724,14 @@ export function ConfirmDetailsScreen({
 
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[16px] text-vn-muted">{t(row.labelHi, row.labelEn)}</p>
+                  <p className="text-[16px] text-vn-muted">
+                    {t(row.labelHi, row.labelEn)}
+                    {!isUncertain && typeof effectiveScore === 'number' && (
+                      <span className="ml-2 text-[13px] font-semibold text-vn-green">
+                        ({Math.round(effectiveScore * 100)}%)
+                      </span>
+                    )}
+                  </p>
                   <p className="text-[20px] font-bold text-vn-text">
                     {effectiveVal || t('उपलब्ध नहीं', 'Not extracted')}
                   </p>
