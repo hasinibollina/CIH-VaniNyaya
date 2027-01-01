@@ -28,7 +28,7 @@ from eligibility_module.app.schemas.applicant_profile import (  # noqa: E402
     ExtractionResponseInput,
     LandRecordInput,
 )
-from app.api.routes import (  # noqa: E402
+from land_record_module.app.api.routes import (  # noqa: E402
     ALLOWED_EXTENSIONS as OCR_ALLOWED_EXTENSIONS,
     _build_b1_response,
     _build_khasra_response,
@@ -36,8 +36,8 @@ from app.api.routes import (  # noqa: E402
     _run_ocr_on_pages,
     classify_document,
 )
-from app.extraction.b1_extractor import RENDER_DPI as B1_RENDER_DPI  # noqa: E402
-from app.integration.eligibility_bridge import transform_ocr_to_land_records  # noqa: E402
+from land_record_module.app.extraction.b1_extractor import RENDER_DPI as B1_RENDER_DPI  # noqa: E402
+from land_record_module.app.integration.eligibility_bridge import transform_ocr_to_land_records  # noqa: E402
 from otp_service import (  # noqa: E402
     OtpActionResponse,
     PlatformOtpService,
