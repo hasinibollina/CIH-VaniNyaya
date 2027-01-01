@@ -144,3 +144,6 @@
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# Store static public web assets directly (not LFS) so Vercel builds include the real image
+public/farmer.jpg    -filter -diff -merge binary
