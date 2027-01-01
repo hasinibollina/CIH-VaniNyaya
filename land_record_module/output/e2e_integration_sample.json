@@ -1,0 +1,1087 @@
+{
+    "b1_eligibility_input": {
+        "document_type": "B-1",
+        "district": "नरसिंहपुर",
+        "tehsil": "गाडरवारा",
+        "village": "सांकरी",
+        "landholder_name": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+        "father_or_husband_name": "नवनीत्त लाल महेश महेश्वरी",
+        "khata_number": "363",
+        "khasra_number": "4/3 (S)",
+        "total_area": "0.1780",
+        "area_unit": "हेक्टेयर",
+        "land_share": "सम्पूर्ण भाग",
+        "land_type": "औद्योगिक एवं खनन",
+        "crop_details": null,
+        "record_year": "2022-2023",
+        "source_document": "b1_sample.pdf",
+        "extraction_confidence": 0.8699,
+        "field_confidence": {
+            "district": 0.77,
+            "tehsil": 0.17,
+            "village": 0.65,
+            "record_year": 0.92,
+            "khata_number": 0.96,
+            "landholder_name": 0.5975,
+            "father_or_husband_name": 0.69,
+            "khasra_number": 0.9,
+            "total_area": 0.95,
+            "area_unit": 0.82,
+            "land_share": 0.935,
+            "land_type": 0.9525
+        },
+        "raw_ocr_text": "श्री | नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच | 7कासंचालक विनीत पिता नवनीत्त | लाल महेश महेश्वरी | पता ठेनी बनखेडी नरसिंहपुर मध्य | प्रदेश | सम्पूर्ण भाग | भूमि स्वामी",
+        "verification_status": "not_verified"
+    },
+    "b1_eligibility_result": {
+        "document_type": "B-1",
+        "verification_status": "not_verified",
+        "normalized_area_hectares": 0.178,
+        "overall_confidence": 0.941,
+        "confidence_threshold": 0.85,
+        "next_action": "ASK_FOLLOW_UP",
+        "eligible_schemes": [],
+        "ineligible_schemes": [
+            "PM_KISAN"
+        ],
+        "schemes_needing_information": [],
+        "schemes_needing_verification": [],
+        "schemes_pending": [],
+        "matched_schemes": [
+            {
+                "scheme_id": "MP_E_UPARJAN",
+                "ui_id": "mp-e-uparjan",
+                "scheme_name": "Madhya Pradesh e-Uparjan (MSP Procurement)",
+                "scheme_name_hi": "मध्य प्रदेश ई-उपार्जन (न्यूनतम समर्थन मूल्य खरीद)",
+                "category": "farming",
+                "relevance_score": 90,
+                "match_reason_en": "Applicant has landholding / cultivation details; Matches Madhya Pradesh location",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है; मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "MP_KCC_CROP_LOAN",
+                "ui_id": "mp-kcc",
+                "scheme_name": "Kisan Credit Card (KCC) & MP 0% Interest Crop Loan",
+                "scheme_name_hi": "किसान क्रेडिट कार्ड (KCC) और 0% ब्याज फसल ऋण",
+                "category": "farming",
+                "relevance_score": 90,
+                "match_reason_en": "Applicant has landholding / cultivation details; Matches Madhya Pradesh location",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है; मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "MP_KISAN_KALYAN",
+                "ui_id": "mp-kisan-kalyan",
+                "scheme_name": "Mukhyamantri Kisan Kalyan Yojana (Madhya Pradesh)",
+                "scheme_name_hi": "मुख्यमंत्री किसान कल्याण योजना (मध्य प्रदेश)",
+                "category": "farming",
+                "relevance_score": 90,
+                "match_reason_en": "Applicant has landholding / cultivation details; Matches Madhya Pradesh location",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है; मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "PM_KUSUM_MP",
+                "ui_id": "pm-kusum-mp",
+                "scheme_name": "PM-KUSUM Solar Pump (MP Krishak Mitra Surya Yojana)",
+                "scheme_name_hi": "पीएम-कुसुम सोलर पंप (मध्य प्रदेश कृषक मित्र सूर्य योजना)",
+                "category": "farming",
+                "relevance_score": 90,
+                "match_reason_en": "Applicant has landholding / cultivation details; Matches Madhya Pradesh location",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है; मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "PM_KISAN",
+                "ui_id": "pm-kisan",
+                "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+                "scheme_name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+                "category": "farming",
+                "relevance_score": 75,
+                "match_reason_en": "Applicant has landholding / cultivation details",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है"
+            },
+            {
+                "scheme_id": "PMFBY",
+                "ui_id": "pmfby",
+                "scheme_name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+                "scheme_name_hi": "प्रधानमंत्री फसल बीमा योजना (PMFBY)",
+                "category": "farming",
+                "relevance_score": 75,
+                "match_reason_en": "Applicant has landholding / cultivation details",
+                "match_reason_hi": "आवेदक के पास खेती/भूमि विवरण उपलब्ध है"
+            },
+            {
+                "scheme_id": "PM_MUDRA",
+                "ui_id": "pmmy",
+                "scheme_name": "Pradhan Mantri MUDRA Yojana (PMMY)",
+                "scheme_name_hi": "प्रधानमंत्री मुद्रा योजना",
+                "category": "business",
+                "relevance_score": 60,
+                "match_reason_en": "Available for rural micro-enterprise or allied activity",
+                "match_reason_hi": "ग्रामीण छोटे कारोबार या कृषि-सहायक गतिविधि के लिए उपलब्ध"
+            }
+        ],
+        "conflicts": [],
+        "provenance_records": [
+            {
+                "field": "district",
+                "effective_value": "नरसिंहपुर",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "नरसिंहपुर",
+                "registration_value": null,
+                "confidence": 0.77
+            },
+            {
+                "field": "tehsil",
+                "effective_value": "गाडरवारा",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "गाडरवारा",
+                "registration_value": null,
+                "confidence": 0.17
+            },
+            {
+                "field": "village",
+                "effective_value": "सांकरी",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "सांकरी",
+                "registration_value": null,
+                "confidence": 0.65
+            },
+            {
+                "field": "landholder_name",
+                "effective_value": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+                "registration_value": null,
+                "confidence": 0.5975
+            },
+            {
+                "field": "father_or_husband_name",
+                "effective_value": "नवनीत्त लाल महेश महेश्वरी",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "नवनीत्त लाल महेश महेश्वरी",
+                "registration_value": null,
+                "confidence": 0.69
+            },
+            {
+                "field": "khata_number",
+                "effective_value": "363",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "363",
+                "registration_value": null,
+                "confidence": 0.96
+            },
+            {
+                "field": "khasra_number",
+                "effective_value": "4/3 (S)",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "4/3 (S)",
+                "registration_value": null,
+                "confidence": 0.9
+            },
+            {
+                "field": "total_area",
+                "effective_value": "0.1780",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "0.1780",
+                "registration_value": null,
+                "confidence": 0.95
+            },
+            {
+                "field": "area_unit",
+                "effective_value": "हेक्टेयर",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "हेक्टेयर",
+                "registration_value": null,
+                "confidence": 0.82
+            },
+            {
+                "field": "land_share",
+                "effective_value": "सम्पूर्ण भाग",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "सम्पूर्ण भाग",
+                "registration_value": null,
+                "confidence": 0.935
+            },
+            {
+                "field": "land_type",
+                "effective_value": "औद्योगिक एवं खनन",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "औद्योगिक एवं खनन",
+                "registration_value": null,
+                "confidence": 0.9525
+            },
+            {
+                "field": "record_year",
+                "effective_value": "2022-2023",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "2022-2023",
+                "registration_value": null,
+                "confidence": 0.92
+            }
+        ],
+        "original_ocr_snapshot": {
+            "document_type": "B-1",
+            "district": "नरसिंहपुर",
+            "tehsil": "गाडरवारा",
+            "village": "सांकरी",
+            "landholder_name": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+            "father_or_husband_name": "नवनीत्त लाल महेश महेश्वरी",
+            "khata_number": "363",
+            "khasra_number": "4/3 (S)",
+            "total_area": "0.1780",
+            "area_unit": "हेक्टेयर",
+            "land_share": "सम्पूर्ण भाग",
+            "land_type": "औद्योगिक एवं खनन",
+            "crop_details": null,
+            "record_year": "2022-2023",
+            "source_document": "b1_sample.pdf",
+            "extraction_confidence": 0.8699,
+            "field_confidence": {
+                "district": 0.77,
+                "tehsil": 0.17,
+                "village": 0.65,
+                "record_year": 0.92,
+                "khata_number": 0.96,
+                "landholder_name": 0.5975,
+                "father_or_husband_name": 0.69,
+                "khasra_number": 0.9,
+                "total_area": 0.95,
+                "area_unit": 0.82,
+                "land_share": 0.935,
+                "land_type": 0.9525
+            },
+            "verification_status": "not_verified"
+        },
+        "pending_confirmation_prompts": [],
+        "pending_follow_up_questions": [
+            {
+                "rule_id": "PMK-04",
+                "field": "is_institutional_landholder",
+                "question_en": "Is this land held by an institution, trust, or company rather than an individual farmer family?",
+                "question_hi": "क्या यह भूमि किसी संस्था, ट्रस्ट या कंपनी के नाम पर है?"
+            },
+            {
+                "rule_id": "PMK-05",
+                "field": "paid_income_tax_last_year",
+                "question_en": "Did any member of your farmer family pay income tax in the last assessment year?",
+                "question_hi": "क्या आपके किसान परिवार में किसी ने पिछले कर निर्धारण वर्ष में आयकर (Income Tax) भरा है?"
+            },
+            {
+                "rule_id": "PMK-06",
+                "field": "is_govt_or_pse_employee",
+                "question_en": "Is any family member a serving or retired officer/employee of Central/State Government or a PSU?",
+                "question_hi": "क्या परिवार का कोई सदस्य केंद्र/राज्य सरकार या सरकारी उपक्रम का वर्तमान या सेवानिवृत्त कर्मचारी है?"
+            },
+            {
+                "rule_id": "PMK-07",
+                "field": "monthly_pension",
+                "question_en": "If anyone in the family receives a government retirement pension, what is the monthly pension amount in rupees (enter 0 if none)?",
+                "question_hi": "यदि परिवार में किसी को सेवानिवृत्ति पेंशन मिलती है, तो मासिक पेंशन कितनी है (नहीं मिलने पर 0 बताएं)?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "holds_constitutional_or_political_post",
+                "question_en": "Has anyone in the family held a constitutional post, Minister, MP, MLA, Mayor, or District Panchayat Chairperson role?",
+                "question_hi": "क्या परिवार में कोई संवैधानिक पद, मंत्री, सांसद, विधायक, महापौर या जिला पंचायत अध्यक्ष रहा है?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "is_registered_professional",
+                "question_en": "Is anyone in the family a registered practicing Doctor, Engineer, Lawyer, CA, or Architect?",
+                "question_hi": "क्या परिवार में कोई पंजीकृत डॉक्टर, इंजीनियर, वकील, सीए या आर्किटेक्ट है?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "is_nri",
+                "question_en": "Is the applicant or landholding family member a Non-Resident Indian (NRI)?",
+                "question_hi": "क्या आवेदक या भूमिधारक परिवार का सदस्य अनिवासी भारतीय (NRI) है?"
+            }
+        ],
+        "verified_applicant_payload": {
+            "landholder_name": "श्री नर्मदाशुगरप्राय0लिमिठेनीपौडारसालीच (7कासंचालक विनीत",
+            "father_or_husband_name": "नवनीत्त लाल महेश महेश्वरी",
+            "district": "नरसिंहपुर",
+            "tehsil": "गाडरवारा",
+            "village": "सांकरी",
+            "khata_number": "363",
+            "khasra_number": "4/3 (S)",
+            "normalized_area_hectares": 0.178,
+            "land_share": "सम्पूर्ण भाग",
+            "land_type": "औद्योगिक एवं खनन",
+            "crop_details": null,
+            "record_year": "2022-2023",
+            "mobile_number": null,
+            "eligible_schemes": [],
+            "required_documents_by_scheme": {}
+        },
+        "results": [
+            {
+                "scheme_id": "PM_KISAN",
+                "ui_id": "pm-kisan",
+                "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+                "scheme_name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+                "category": "farming",
+                "jurisdiction": "Central",
+                "benefit": "₹6,000 per year in 3 equal installments of ₹2,000 via DBT",
+                "benefit_hi": "हर साल ₹6,000 तीन किस्तों में सीधे बैंक खाते में",
+                "status": "INELIGIBLE",
+                "next_recommended_action": "REVIEW_OTHER_SCHEMES",
+                "explanation_en": "Not eligible for Pradhan Mantri Kisan Samman Nidhi (PM-KISAN): 1 condition(s) failed.",
+                "explanation_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान) के लिए अपात्र: 1 शर्तें पूरी नहीं हुईं।",
+                "rule_results": [
+                    {
+                        "rule_id": "PMK-01",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Landholding Record)",
+                        "description_en": "Applicant must have a valid Khasra or Khata number on land records.",
+                        "outcome": "PASS",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-02",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Area)",
+                        "description_en": "Total land area must be greater than zero.",
+                        "outcome": "PASS",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-03",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Type)",
+                        "description_en": "Land must be classified as cultivable agricultural land.",
+                        "outcome": "FAIL",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": "Land type must be cultivable agricultural land (non-agricultural/abadi land is ineligible).",
+                        "reason_hi": "भूमि कृषि योग्य होनी चाहिए (आबादी या अकृषि भूमि पात्र नहीं है)।"
+                    },
+                    {
+                        "rule_id": "PMK-04",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (a) (Institutional Landholders)",
+                        "description_en": "Institutional landholders are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (e) (Income Tax Payers)",
+                        "description_en": "Persons who paid income tax in the last assessment year are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (c) (Govt/PSE Employees except Group D)",
+                        "description_en": "Serving or retired Govt/PSE employees are excluded unless Group D/Class IV/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (d) (Pension >= Rs 10,000)",
+                        "description_en": "Superannuated pensioners with monthly pension >= Rs 10,000 are excluded unless Group D/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clauses (b), (f) & NRI Rule",
+                        "description_en": "Holders of constitutional/elected political posts, registered practicing professionals, and NRIs are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    }
+                ],
+                "matched_clauses": [
+                    {
+                        "rule_id": "PMK-01",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Landholding Record)",
+                        "description_en": "Applicant must have a valid Khasra or Khata number on land records.",
+                        "outcome": "PASS",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-02",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Area)",
+                        "description_en": "Total land area must be greater than zero.",
+                        "outcome": "PASS",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": null,
+                        "reason_hi": null
+                    }
+                ],
+                "failed_clauses": [
+                    {
+                        "rule_id": "PMK-03",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Type)",
+                        "description_en": "Land must be classified as cultivable agricultural land.",
+                        "outcome": "FAIL",
+                        "evidence_source": "ocr_extracted",
+                        "reason_en": "Land type must be cultivable agricultural land (non-agricultural/abadi land is ineligible).",
+                        "reason_hi": "भूमि कृषि योग्य होनी चाहिए (आबादी या अकृषि भूमि पात्र नहीं है)।"
+                    }
+                ],
+                "unknown_clauses": [
+                    {
+                        "rule_id": "PMK-04",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (a) (Institutional Landholders)",
+                        "description_en": "Institutional landholders are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (e) (Income Tax Payers)",
+                        "description_en": "Persons who paid income tax in the last assessment year are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (c) (Govt/PSE Employees except Group D)",
+                        "description_en": "Serving or retired Govt/PSE employees are excluded unless Group D/Class IV/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (d) (Pension >= Rs 10,000)",
+                        "description_en": "Superannuated pensioners with monthly pension >= Rs 10,000 are excluded unless Group D/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clauses (b), (f) & NRI Rule",
+                        "description_en": "Holders of constitutional/elected political posts, registered practicing professionals, and NRIs are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    }
+                ],
+                "missing_information": [
+                    "is_institutional_landholder",
+                    "paid_income_tax_last_year",
+                    "is_govt_or_pse_employee",
+                    "monthly_pension",
+                    "holds_constitutional_or_political_post",
+                    "is_registered_professional",
+                    "is_nri"
+                ],
+                "conflicting_information": [],
+                "low_confidence_fields": [],
+                "follow_up_questions": [
+                    {
+                        "rule_id": "PMK-04",
+                        "field": "is_institutional_landholder",
+                        "question_en": "Is this land held by an institution, trust, or company rather than an individual farmer family?",
+                        "question_hi": "क्या यह भूमि किसी संस्था, ट्रस्ट या कंपनी के नाम पर है?"
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "field": "paid_income_tax_last_year",
+                        "question_en": "Did any member of your farmer family pay income tax in the last assessment year?",
+                        "question_hi": "क्या आपके किसान परिवार में किसी ने पिछले कर निर्धारण वर्ष में आयकर (Income Tax) भरा है?"
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "field": "is_govt_or_pse_employee",
+                        "question_en": "Is any family member a serving or retired officer/employee of Central/State Government or a PSU?",
+                        "question_hi": "क्या परिवार का कोई सदस्य केंद्र/राज्य सरकार या सरकारी उपक्रम का वर्तमान या सेवानिवृत्त कर्मचारी है?"
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "field": "monthly_pension",
+                        "question_en": "If anyone in the family receives a government retirement pension, what is the monthly pension amount in rupees (enter 0 if none)?",
+                        "question_hi": "यदि परिवार में किसी को सेवानिवृत्ति पेंशन मिलती है, तो मासिक पेंशन कितनी है (नहीं मिलने पर 0 बताएं)?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "holds_constitutional_or_political_post",
+                        "question_en": "Has anyone in the family held a constitutional post, Minister, MP, MLA, Mayor, or District Panchayat Chairperson role?",
+                        "question_hi": "क्या परिवार में कोई संवैधानिक पद, मंत्री, सांसद, विधायक, महापौर या जिला पंचायत अध्यक्ष रहा है?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "is_registered_professional",
+                        "question_en": "Is anyone in the family a registered practicing Doctor, Engineer, Lawyer, CA, or Architect?",
+                        "question_hi": "क्या परिवार में कोई पंजीकृत डॉक्टर, इंजीनियर, वकील, सीए या आर्किटेक्ट है?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "is_nri",
+                        "question_en": "Is the applicant or landholding family member a Non-Resident Indian (NRI)?",
+                        "question_hi": "क्या आवेदक या भूमिधारक परिवार का सदस्य अनिवासी भारतीय (NRI) है?"
+                    }
+                ],
+                "required_documents": [
+                    "MP Khasra / B-1 Land Record",
+                    "Aadhaar Card (with active e-KYC)",
+                    "Aadhaar-seeded Bank Passbook (DBT enabled)"
+                ],
+                "required_documents_hi": [
+                    "मध्य प्रदेश खसरा / B-1 भूमि अभिलेख",
+                    "आधार कार्ड (e-KYC पूर्ण)",
+                    "आधार से जुड़ा बैंक पासबुक (DBT सक्रिय)"
+                ],
+                "verification_requirements": [
+                    "MP Bhulekh / Patwari land ownership verification",
+                    "Aadhaar e-KYC and NPCI bank DBT seeding check"
+                ],
+                "csc_checklist": [
+                    "Verify land ownership mutation and joint-share split on MP Bhulekh / Patwari record if land_share is fractional.",
+                    "OCR extraction is not legal ownership proof; verify Khasra/B-1 on MP Bhulekh / SAARA portal."
+                ]
+            }
+        ]
+    },
+    "khasra_eligibility_input": {
+        "document_type": "Khasra",
+        "district": "आगर मालवा",
+        "tehsil": "आगर",
+        "village": "अभयपुर",
+        "landholder_name": "सरदारसिंह",
+        "father_or_husband_name": null,
+        "khata_number": null,
+        "khasra_number": null,
+        "total_area": null,
+        "area_unit": null,
+        "land_share": "1/8",
+        "land_type": null,
+        "crop_details": null,
+        "record_year": "2026-2027",
+        "source_document": "khasra_sample.pdf",
+        "extraction_confidence": 0.91,
+        "field_confidence": {
+            "district": 0.92,
+            "tehsil": 0.87,
+            "village": 0.89,
+            "record_year": 0.91,
+            "land_share": 0.96
+        },
+        "raw_ocr_text": null,
+        "verification_status": "not_verified"
+    },
+    "khasra_eligibility_result": {
+        "document_type": "Khasra",
+        "verification_status": "not_verified",
+        "normalized_area_hectares": null,
+        "overall_confidence": 0.91,
+        "confidence_threshold": 0.85,
+        "next_action": "ASK_FOLLOW_UP",
+        "eligible_schemes": [],
+        "ineligible_schemes": [],
+        "schemes_needing_information": [],
+        "schemes_needing_verification": [
+            "PM_KISAN"
+        ],
+        "schemes_pending": [],
+        "matched_schemes": [
+            {
+                "scheme_id": "MP_E_UPARJAN",
+                "ui_id": "mp-e-uparjan",
+                "scheme_name": "Madhya Pradesh e-Uparjan (MSP Procurement)",
+                "scheme_name_hi": "मध्य प्रदेश ई-उपार्जन (न्यूनतम समर्थन मूल्य खरीद)",
+                "category": "farming",
+                "relevance_score": 65,
+                "match_reason_en": "Matches Madhya Pradesh location",
+                "match_reason_hi": "मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "MP_KCC_CROP_LOAN",
+                "ui_id": "mp-kcc",
+                "scheme_name": "Kisan Credit Card (KCC) & MP 0% Interest Crop Loan",
+                "scheme_name_hi": "किसान क्रेडिट कार्ड (KCC) और 0% ब्याज फसल ऋण",
+                "category": "farming",
+                "relevance_score": 65,
+                "match_reason_en": "Matches Madhya Pradesh location",
+                "match_reason_hi": "मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "MP_KISAN_KALYAN",
+                "ui_id": "mp-kisan-kalyan",
+                "scheme_name": "Mukhyamantri Kisan Kalyan Yojana (Madhya Pradesh)",
+                "scheme_name_hi": "मुख्यमंत्री किसान कल्याण योजना (मध्य प्रदेश)",
+                "category": "farming",
+                "relevance_score": 65,
+                "match_reason_en": "Matches Madhya Pradesh location",
+                "match_reason_hi": "मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "PM_KUSUM_MP",
+                "ui_id": "pm-kusum-mp",
+                "scheme_name": "PM-KUSUM Solar Pump (MP Krishak Mitra Surya Yojana)",
+                "scheme_name_hi": "पीएम-कुसुम सोलर पंप (मध्य प्रदेश कृषक मित्र सूर्य योजना)",
+                "category": "farming",
+                "relevance_score": 65,
+                "match_reason_en": "Matches Madhya Pradesh location",
+                "match_reason_hi": "मध्य प्रदेश के जिले से मेल खाता है"
+            },
+            {
+                "scheme_id": "PM_MUDRA",
+                "ui_id": "pmmy",
+                "scheme_name": "Pradhan Mantri MUDRA Yojana (PMMY)",
+                "scheme_name_hi": "प्रधानमंत्री मुद्रा योजना",
+                "category": "business",
+                "relevance_score": 60,
+                "match_reason_en": "Available for rural micro-enterprise or allied activity",
+                "match_reason_hi": "ग्रामीण छोटे कारोबार या कृषि-सहायक गतिविधि के लिए उपलब्ध"
+            },
+            {
+                "scheme_id": "PM_KISAN",
+                "ui_id": "pm-kisan",
+                "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+                "scheme_name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+                "category": "farming",
+                "relevance_score": 50,
+                "match_reason_en": "Matches general citizen scheme catalog",
+                "match_reason_hi": "उपलब्ध नागरिक योजना सूची में शामिल"
+            },
+            {
+                "scheme_id": "PMFBY",
+                "ui_id": "pmfby",
+                "scheme_name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+                "scheme_name_hi": "प्रधानमंत्री फसल बीमा योजना (PMFBY)",
+                "category": "farming",
+                "relevance_score": 50,
+                "match_reason_en": "Matches general citizen scheme catalog",
+                "match_reason_hi": "उपलब्ध नागरिक योजना सूची में शामिल"
+            }
+        ],
+        "conflicts": [],
+        "provenance_records": [
+            {
+                "field": "district",
+                "effective_value": "आगर मालवा",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "आगर मालवा",
+                "registration_value": null,
+                "confidence": 0.92
+            },
+            {
+                "field": "tehsil",
+                "effective_value": "आगर",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "आगर",
+                "registration_value": null,
+                "confidence": 0.87
+            },
+            {
+                "field": "village",
+                "effective_value": "अभयपुर",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "अभयपुर",
+                "registration_value": null,
+                "confidence": 0.89
+            },
+            {
+                "field": "landholder_name",
+                "effective_value": "सरदारसिंह",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "सरदारसिंह",
+                "registration_value": null,
+                "confidence": 0.91
+            },
+            {
+                "field": "land_share",
+                "effective_value": "1/8",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "1/8",
+                "registration_value": null,
+                "confidence": 0.96
+            },
+            {
+                "field": "record_year",
+                "effective_value": "2026-2027",
+                "provenance": "ocr_extracted",
+                "original_ocr_value": "2026-2027",
+                "registration_value": null,
+                "confidence": 0.91
+            }
+        ],
+        "original_ocr_snapshot": {
+            "document_type": "Khasra",
+            "district": "आगर मालवा",
+            "tehsil": "आगर",
+            "village": "अभयपुर",
+            "landholder_name": "सरदारसिंह",
+            "father_or_husband_name": null,
+            "khata_number": null,
+            "khasra_number": null,
+            "total_area": null,
+            "area_unit": null,
+            "land_share": "1/8",
+            "land_type": null,
+            "crop_details": null,
+            "record_year": "2026-2027",
+            "source_document": "khasra_sample.pdf",
+            "extraction_confidence": 0.91,
+            "field_confidence": {
+                "district": 0.92,
+                "tehsil": 0.87,
+                "village": 0.89,
+                "record_year": 0.91,
+                "land_share": 0.96
+            },
+            "verification_status": "not_verified"
+        },
+        "pending_confirmation_prompts": [],
+        "pending_follow_up_questions": [
+            {
+                "rule_id": "PMK-04",
+                "field": "is_institutional_landholder",
+                "question_en": "Is this land held by an institution, trust, or company rather than an individual farmer family?",
+                "question_hi": "क्या यह भूमि किसी संस्था, ट्रस्ट या कंपनी के नाम पर है?"
+            },
+            {
+                "rule_id": "PMK-05",
+                "field": "paid_income_tax_last_year",
+                "question_en": "Did any member of your farmer family pay income tax in the last assessment year?",
+                "question_hi": "क्या आपके किसान परिवार में किसी ने पिछले कर निर्धारण वर्ष में आयकर (Income Tax) भरा है?"
+            },
+            {
+                "rule_id": "PMK-06",
+                "field": "is_govt_or_pse_employee",
+                "question_en": "Is any family member a serving or retired officer/employee of Central/State Government or a PSU?",
+                "question_hi": "क्या परिवार का कोई सदस्य केंद्र/राज्य सरकार या सरकारी उपक्रम का वर्तमान या सेवानिवृत्त कर्मचारी है?"
+            },
+            {
+                "rule_id": "PMK-07",
+                "field": "monthly_pension",
+                "question_en": "If anyone in the family receives a government retirement pension, what is the monthly pension amount in rupees (enter 0 if none)?",
+                "question_hi": "यदि परिवार में किसी को सेवानिवृत्ति पेंशन मिलती है, तो मासिक पेंशन कितनी है (नहीं मिलने पर 0 बताएं)?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "holds_constitutional_or_political_post",
+                "question_en": "Has anyone in the family held a constitutional post, Minister, MP, MLA, Mayor, or District Panchayat Chairperson role?",
+                "question_hi": "क्या परिवार में कोई संवैधानिक पद, मंत्री, सांसद, विधायक, महापौर या जिला पंचायत अध्यक्ष रहा है?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "is_registered_professional",
+                "question_en": "Is anyone in the family a registered practicing Doctor, Engineer, Lawyer, CA, or Architect?",
+                "question_hi": "क्या परिवार में कोई पंजीकृत डॉक्टर, इंजीनियर, वकील, सीए या आर्किटेक्ट है?"
+            },
+            {
+                "rule_id": "PMK-08",
+                "field": "is_nri",
+                "question_en": "Is the applicant or landholding family member a Non-Resident Indian (NRI)?",
+                "question_hi": "क्या आवेदक या भूमिधारक परिवार का सदस्य अनिवासी भारतीय (NRI) है?"
+            }
+        ],
+        "verified_applicant_payload": {
+            "landholder_name": "सरदारसिंह",
+            "father_or_husband_name": null,
+            "district": "आगर मालवा",
+            "tehsil": "आगर",
+            "village": "अभयपुर",
+            "khata_number": null,
+            "khasra_number": null,
+            "normalized_area_hectares": null,
+            "land_share": "1/8",
+            "land_type": null,
+            "crop_details": null,
+            "record_year": "2026-2027",
+            "mobile_number": null,
+            "eligible_schemes": [],
+            "required_documents_by_scheme": {}
+        },
+        "results": [
+            {
+                "scheme_id": "PM_KISAN",
+                "ui_id": "pm-kisan",
+                "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+                "scheme_name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+                "category": "farming",
+                "jurisdiction": "Central",
+                "benefit": "₹6,000 per year in 3 equal installments of ₹2,000 via DBT",
+                "benefit_hi": "हर साल ₹6,000 तीन किस्तों में सीधे बैंक खाते में",
+                "status": "NEEDS_VERIFICATION",
+                "next_recommended_action": "REFER_TO_CSC",
+                "explanation_en": "Official land record details (khasra_number, total_area, land_type) are required for Pradhan Mantri Kisan Samman Nidhi (PM-KISAN).",
+                "explanation_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान) की पात्रता के लिए खसरा/B-1 भूमि अभिलेख की पुष्टि आवश्यक है।",
+                "rule_results": [
+                    {
+                        "rule_id": "PMK-01",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Landholding Record)",
+                        "description_en": "Applicant must have a valid Khasra or Khata number on land records.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-02",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Area)",
+                        "description_en": "Total land area must be greater than zero.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-03",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Type)",
+                        "description_en": "Land must be classified as cultivable agricultural land.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-04",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (a) (Institutional Landholders)",
+                        "description_en": "Institutional landholders are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (e) (Income Tax Payers)",
+                        "description_en": "Persons who paid income tax in the last assessment year are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (c) (Govt/PSE Employees except Group D)",
+                        "description_en": "Serving or retired Govt/PSE employees are excluded unless Group D/Class IV/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (d) (Pension >= Rs 10,000)",
+                        "description_en": "Superannuated pensioners with monthly pension >= Rs 10,000 are excluded unless Group D/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clauses (b), (f) & NRI Rule",
+                        "description_en": "Holders of constitutional/elected political posts, registered practicing professionals, and NRIs are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    }
+                ],
+                "matched_clauses": [],
+                "failed_clauses": [],
+                "unknown_clauses": [
+                    {
+                        "rule_id": "PMK-01",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Landholding Record)",
+                        "description_en": "Applicant must have a valid Khasra or Khata number on land records.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-02",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Area)",
+                        "description_en": "Total land area must be greater than zero.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-03",
+                        "rule_type": "eligibility",
+                        "clause_ref": "PM-KISAN Operational Guidelines Sec 2.1 (Cultivable Land Type)",
+                        "description_en": "Land must be classified as cultivable agricultural land.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-04",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (a) (Institutional Landholders)",
+                        "description_en": "Institutional landholders are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (e) (Income Tax Payers)",
+                        "description_en": "Persons who paid income tax in the last assessment year are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (c) (Govt/PSE Employees except Group D)",
+                        "description_en": "Serving or retired Govt/PSE employees are excluded unless Group D/Class IV/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clause (d) (Pension >= Rs 10,000)",
+                        "description_en": "Superannuated pensioners with monthly pension >= Rs 10,000 are excluded unless Group D/MTS.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "rule_type": "exclusion",
+                        "clause_ref": "PM-KISAN Exclusion Criteria Clauses (b), (f) & NRI Rule",
+                        "description_en": "Holders of constitutional/elected political posts, registered practicing professionals, and NRIs are excluded.",
+                        "outcome": "UNKNOWN",
+                        "evidence_source": "missing",
+                        "reason_en": null,
+                        "reason_hi": null
+                    }
+                ],
+                "missing_information": [
+                    "khasra_number",
+                    "total_area",
+                    "land_type",
+                    "is_institutional_landholder",
+                    "paid_income_tax_last_year",
+                    "is_govt_or_pse_employee",
+                    "monthly_pension",
+                    "holds_constitutional_or_political_post",
+                    "is_registered_professional",
+                    "is_nri"
+                ],
+                "conflicting_information": [],
+                "low_confidence_fields": [],
+                "follow_up_questions": [
+                    {
+                        "rule_id": "PMK-04",
+                        "field": "is_institutional_landholder",
+                        "question_en": "Is this land held by an institution, trust, or company rather than an individual farmer family?",
+                        "question_hi": "क्या यह भूमि किसी संस्था, ट्रस्ट या कंपनी के नाम पर है?"
+                    },
+                    {
+                        "rule_id": "PMK-05",
+                        "field": "paid_income_tax_last_year",
+                        "question_en": "Did any member of your farmer family pay income tax in the last assessment year?",
+                        "question_hi": "क्या आपके किसान परिवार में किसी ने पिछले कर निर्धारण वर्ष में आयकर (Income Tax) भरा है?"
+                    },
+                    {
+                        "rule_id": "PMK-06",
+                        "field": "is_govt_or_pse_employee",
+                        "question_en": "Is any family member a serving or retired officer/employee of Central/State Government or a PSU?",
+                        "question_hi": "क्या परिवार का कोई सदस्य केंद्र/राज्य सरकार या सरकारी उपक्रम का वर्तमान या सेवानिवृत्त कर्मचारी है?"
+                    },
+                    {
+                        "rule_id": "PMK-07",
+                        "field": "monthly_pension",
+                        "question_en": "If anyone in the family receives a government retirement pension, what is the monthly pension amount in rupees (enter 0 if none)?",
+                        "question_hi": "यदि परिवार में किसी को सेवानिवृत्ति पेंशन मिलती है, तो मासिक पेंशन कितनी है (नहीं मिलने पर 0 बताएं)?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "holds_constitutional_or_political_post",
+                        "question_en": "Has anyone in the family held a constitutional post, Minister, MP, MLA, Mayor, or District Panchayat Chairperson role?",
+                        "question_hi": "क्या परिवार में कोई संवैधानिक पद, मंत्री, सांसद, विधायक, महापौर या जिला पंचायत अध्यक्ष रहा है?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "is_registered_professional",
+                        "question_en": "Is anyone in the family a registered practicing Doctor, Engineer, Lawyer, CA, or Architect?",
+                        "question_hi": "क्या परिवार में कोई पंजीकृत डॉक्टर, इंजीनियर, वकील, सीए या आर्किटेक्ट है?"
+                    },
+                    {
+                        "rule_id": "PMK-08",
+                        "field": "is_nri",
+                        "question_en": "Is the applicant or landholding family member a Non-Resident Indian (NRI)?",
+                        "question_hi": "क्या आवेदक या भूमिधारक परिवार का सदस्य अनिवासी भारतीय (NRI) है?"
+                    }
+                ],
+                "required_documents": [
+                    "MP Khasra / B-1 Land Record",
+                    "Aadhaar Card (with active e-KYC)",
+                    "Aadhaar-seeded Bank Passbook (DBT enabled)"
+                ],
+                "required_documents_hi": [
+                    "मध्य प्रदेश खसरा / B-1 भूमि अभिलेख",
+                    "आधार कार्ड (e-KYC पूर्ण)",
+                    "आधार से जुड़ा बैंक पासबुक (DBT सक्रिय)"
+                ],
+                "verification_requirements": [
+                    "MP Bhulekh / Patwari land ownership verification",
+                    "Aadhaar e-KYC and NPCI bank DBT seeding check"
+                ],
+                "csc_checklist": [
+                    "Verify land ownership mutation and joint-share split on MP Bhulekh / Patwari record if land_share is fractional.",
+                    "OCR extraction is not legal ownership proof; verify Khasra/B-1 on MP Bhulekh / SAARA portal.",
+                    "Joint landholding detected (share: 1/8); confirm individual cultivable share at CSC/Patwari.",
+                    "Missing land record fields (khasra_number, total_area, land_type); verify original Khasra/B-1 copy at CSC."
+                ]
+            }
+        ]
+    }
+}
