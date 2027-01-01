@@ -7,31 +7,31 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MODULE_ROOT = REPO_ROOT / "eligibility_module"
 BACKEND_ROOT = REPO_ROOT / "backend"
-for p in (str(REPO_ROOT), str(MODULE_ROOT), str(BACKEND_ROOT)):
+LAND_RECORD_ROOT = REPO_ROOT / "land_record_module"
+for p in (str(REPO_ROOT), str(BACKEND_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from app.engine.application_preparer import prepare_application_data
-from app.engine.evaluator import EligibilityEvaluator
-from app.engine.ocr_adapter import adapt_and_normalize_ocr, parse_raw_ocr_payload
-from app.engine.portal_service import PortalWorkflowService
-from app.main import app as eligibility_app
-from app.schemas.applicant_profile import (
+from eligibility_module.app.engine.application_preparer import prepare_application_data
+from eligibility_module.app.engine.evaluator import EligibilityEvaluator
+from eligibility_module.app.engine.ocr_adapter import adapt_and_normalize_ocr, parse_raw_ocr_payload
+from eligibility_module.app.engine.portal_service import PortalWorkflowService
+from eligibility_module.app.main import app as eligibility_app
+from eligibility_module.app.schemas.applicant_profile import (
     ConflictResolution,
     EligibilityCheckRequest,
     LandRecordInput,
     RegistrationProfile,
     VoiceResponses,
 )
-from app.schemas.application_workflow import (
+from eligibility_module.app.schemas.application_workflow import (
     ApplicationPrepareRequest,
     PortalOtpRequest,
     PortalOtpVerifyRequest,
     PortalSubmitRequest,
 )
-from app.storage.session_store import ApplicationSessionStore
+from eligibility_module.app.storage.session_store import ApplicationSessionStore
 from backend.main import app as integrated_backend_app
 from backend.otp_service import (
     PlatformOtpService,
@@ -490,55 +490,53 @@ class TestApplicationAndPortalWorkflow(unittest.TestCase):
         with self.assertRaises(TextBeeDeliveryError):
             PlatformOtpService(sms_sender=failed_gateway).send_login_otp("9876543210")
 
-    def test_real_ocr_extract_endpoint_with_generated_khasra_image(self) -> None:
-        import io
-        from PIL import Image, ImageDraw, ImageFont
+    def test_real_teammate_khasra_and_b1_pdf_ocr_to_eligibility(self) -> None:
+        khasra_pdf = LAND_RECORD_ROOT / "samples" / "khasra_sample.pdf"
+        b1_pdf = LAND_RECORD_ROOT / "samples" / "b1_sample.pdf"
 
-        img = Image.new("RGB", (1000, 480), color="white")
-        draw = ImageDraw.Draw(img)
-        try:
-            font = ImageFont.load_default(size=24)
-        except TypeError:
-            font = ImageFont.load_default()
-        lines = [
-            "Khasra (P-II) Madhya Pradesh",
-            "District: Indore",
-            "Village: Paliya",
-            "Landholder Name: Ramlal Patel",
-            "Khasra No: 45/2",
-            "Area: 1.50 hectare",
-            "Land Type: Agricultural",
-            "Crop: Wheat",
-        ]
-        y = 30
-        for line in lines:
-            draw.text((30, y), line, fill="black", font=font)
-            y += 50
-
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        buf.seek(0)
-
-        ocr_resp = self.backend_client.post(
+        khasra_resp = self.backend_client.post(
             "/ocr/extract",
-            files={"file": ("khasra_test.png", buf.getvalue(), "image/png")},
+            files={"file": ("khasra_sample.pdf", khasra_pdf.read_bytes(), "application/pdf")},
         )
-        self.assertEqual(ocr_resp.status_code, 200, ocr_resp.text)
-        ext = ocr_resp.json()
-        self.assertTrue(ext["success"], ext)
-        self.assertEqual(ext["records"][0]["khasra_number"], "45/2")
-        self.assertEqual(ext["records"][0]["total_area"], "1.50")
+        self.assertEqual(khasra_resp.status_code, 200, khasra_resp.text)
+        khasra_ext = khasra_resp.json()
+        self.assertTrue(khasra_ext["success"], khasra_ext)
+        self.assertEqual(khasra_ext["document_type"], "Khasra")
+        self.assertGreaterEqual(len(khasra_ext["records"]), 1)
 
-        elig_resp = self.backend_client.post(
+        khasra_elig = self.backend_client.post(
             "/eligibility/check-from-ocr",
             json={
-                "extraction": ext,
-                "confirmed_fields": ["district", "khasra_number", "total_area", "land_type", "crop_details"],
+                "extraction": khasra_ext,
+                "record_index": 0,
+                "confirmed_fields": ["district", "village", "landholder_name"],
                 "voice_responses": eligible_farmer_voice().model_dump(),
             },
         )
-        self.assertEqual(elig_resp.status_code, 200)
-        self.assertIn("PM_KISAN", elig_resp.json()["eligible_schemes"])
+        self.assertEqual(khasra_elig.status_code, 200, khasra_elig.text)
+        self.assertIn("PM_MUDRA", khasra_elig.json()["eligible_schemes"])
+
+        b1_resp = self.backend_client.post(
+            "/ocr/extract",
+            files={"file": ("b1_sample.pdf", b1_pdf.read_bytes(), "application/pdf")},
+        )
+        self.assertEqual(b1_resp.status_code, 200, b1_resp.text)
+        b1_ext = b1_resp.json()
+        self.assertTrue(b1_ext["success"], b1_ext)
+        self.assertEqual(b1_ext["document_type"], "B-1")
+        self.assertEqual(b1_ext["records"][0]["total_area"], "0.1780")
+
+        b1_elig = self.backend_client.post(
+            "/eligibility/check-from-ocr",
+            json={
+                "extraction": b1_ext,
+                "record_index": 0,
+                "confirmed_fields": ["district", "village", "landholder_name", "khasra_number", "total_area", "land_type"],
+                "voice_responses": eligible_farmer_voice().model_dump(),
+            },
+        )
+        self.assertEqual(b1_elig.status_code, 200, b1_elig.text)
+        self.assertIn("PM_KISAN", b1_elig.json()["ineligible_schemes"])
 
 
 if __name__ == "__main__":

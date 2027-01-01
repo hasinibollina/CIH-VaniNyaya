@@ -15,6 +15,10 @@ for path_str in (str(REPO_ROOT), str(BACKEND_DIR), str(LAND_RECORD_DIR)):
 
 load_dotenv(BACKEND_DIR / ".env")
 
+LOCAL_TESSDATA = REPO_ROOT / "data" / "tessdata"
+if (LOCAL_TESSDATA / "hin.traineddata").exists() and not os.getenv("TESSDATA_PREFIX"):
+    os.environ["TESSDATA_PREFIX"] = str(LOCAL_TESSDATA)
+
 from auth import AuthenticatedUser, get_current_user  # noqa: E402
 from eligibility_module.app.api.routes import (  # noqa: E402
     app_router as application_router,
