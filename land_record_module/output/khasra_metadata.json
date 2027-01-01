@@ -1,39 +1,50 @@
 {
     "village": "अभयपुर",
-    "patwari_halka": null,
+    "patwari_halka": "पचौरा",
     "tehsil": "आगर",
     "district": "आगर-मालवा",
     "record_year": "2026-2027",
     "field_confidence": {
         "village": 0.89,
-        "patwari_halka": 0.0,
-        "tehsil": 0.49,
+        "patwari_halka": 0.89,
+        "tehsil": 0.87,
         "district": 0.92,
         "record_year": 0.91
     },
     "raw_candidates": {
         "village": {
             "value": "अभयपुर",
-            "ocr_confidence": 0.89
+            "ocr_confidence": 0.89,
+            "source": "full_page_ocr"
         },
         "patwari_halka": {
-            "value": "TART",
-            "ocr_confidence": 0.9
+            "value": "पचौरा",
+            "ocr_confidence": 0.89,
+            "source": "targeted_ocr",
+            "initial_ocr": {
+                "value": "TART",
+                "ocr_confidence": 0.9
+            }
         },
         "tehsil": {
-            "value": "आगर_",
-            "ocr_confidence": 0.49
+            "value": "आगर",
+            "ocr_confidence": 0.87,
+            "source": "targeted_ocr",
+            "initial_ocr": {
+                "value": "आगर_",
+                "ocr_confidence": 0.49
+            }
         },
         "district": {
             "value": "आगर-मालवा",
-            "ocr_confidence": 0.92
+            "ocr_confidence": 0.92,
+            "source": "full_page_ocr"
         },
         "record_year": {
             "value": "2026-2027",
-            "ocr_confidence": 0.91
+            "ocr_confidence": 0.91,
+            "source": "full_page_ocr"
         }
     },
-    "review_required": [
-        "patwari_halka"
-    ]
+    "review_required": []
 }

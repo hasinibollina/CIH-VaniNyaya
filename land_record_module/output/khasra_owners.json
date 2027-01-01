@@ -4,6 +4,7 @@
             "page_number": 1,
             "entry_number": 1,
             "owner_name_candidate": "सरदारसिंह",
+            "caste": "राजपुत",
             "ownership_share": "1/8",
             "share_confidence": 96.0,
             "review_required": false
@@ -11,52 +12,62 @@
         {
             "page_number": 1,
             "entry_number": 2,
-            "owner_name_candidate": "राजपुत",
-            "ownership_share": null,
-            "review_required": true
-        },
-        {
-            "page_number": 1,
-            "entry_number": 3,
             "owner_name_candidate": "धीरपसिंह",
+            "caste": "राजपुत",
             "ownership_share": "1/8",
             "share_confidence": 96.0,
             "review_required": false
         },
         {
             "page_number": 1,
-            "entry_number": 4,
+            "entry_number": 3,
             "owner_name_candidate": "गोविंदकुंवर",
+            "caste": "राजपूत",
             "ownership_share": "1/8",
             "share_confidence": 97.0,
             "review_required": false
         },
         {
             "page_number": 1,
-            "entry_number": 5,
-            "owner_name_candidate": "राजपूत",
-            "ownership_share": null,
-            "review_required": true
-        },
-        {
-            "page_number": 1,
-            "entry_number": 6,
+            "entry_number": 4,
             "owner_name_candidate": "भगवानसिंह",
+            "caste": "राजपूत",
             "ownership_share": "1/8",
             "share_confidence": 96.0,
             "review_required": false
         },
         {
-            "page_number": 1,
+            "page_number": 2,
+            "entry_number": 5,
+            "owner_name_candidate": "पीरूसिंह",
+            "caste": "राजपुत",
+            "ownership_share": "1/10",
+            "share_confidence": 96.0,
+            "review_required": false
+        },
+        {
+            "page_number": 2,
+            "entry_number": 6,
+            "owner_name_candidate": "मानुबाई",
+            "caste": "राजपुत",
+            "ownership_share": "1/10",
+            "share_confidence": 96.0,
+            "review_required": false
+        },
+        {
+            "page_number": 2,
             "entry_number": 7,
-            "owner_name_candidate": "राजपूत",
-            "ownership_share": null,
-            "review_required": true
+            "owner_name_candidate": "कलाबाई",
+            "caste": "राजपुत",
+            "ownership_share": "1/10",
+            "share_confidence": 96.0,
+            "review_required": false
         },
         {
             "page_number": 2,
             "entry_number": 8,
-            "owner_name_candidate": "पीरूसिंह",
+            "owner_name_candidate": "आंनदबई",
+            "caste": "राजपुत",
             "ownership_share": "1/10",
             "share_confidence": 96.0,
             "review_required": false
@@ -64,43 +75,13 @@
         {
             "page_number": 2,
             "entry_number": 9,
-            "owner_name_candidate": "मानुबाई",
-            "ownership_share": "1/10",
-            "share_confidence": 96.0,
-            "review_required": false
-        },
-        {
-            "page_number": 2,
-            "entry_number": 10,
-            "owner_name_candidate": "कलाबाई",
-            "ownership_share": "1/10",
-            "share_confidence": 96.0,
-            "review_required": false
-        },
-        {
-            "page_number": 2,
-            "entry_number": 11,
-            "owner_name_candidate": "आंनदबई",
-            "ownership_share": "1/10",
-            "share_confidence": 96.0,
-            "review_required": false
-        },
-        {
-            "page_number": 2,
-            "entry_number": 12,
-            "owner_name_candidate": "राजपुत",
-            "ownership_share": null,
-            "review_required": true
-        },
-        {
-            "page_number": 2,
-            "entry_number": 13,
             "owner_name_candidate": "मोहनबाई",
+            "caste": "राजपुत",
             "ownership_share": "1/10",
             "share_confidence": 96.0,
             "review_required": false
         }
     ],
-    "total_entries": 13,
-    "review_required_count": 4
+    "total_entries": 9,
+    "review_required_count": 0
 }
